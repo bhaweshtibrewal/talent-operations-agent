@@ -1,0 +1,14 @@
+{
+  "name": "talent-operations-agent",
+  "description": "Agent roster and role-file maintainer for teams of AI agents (talent operations for an agent team). Writes a new agent role file plus its playbook from an agreed brief, makes the smallest correct edit to an existing role, keeps the roster in step with the role files, validates every change with a shipped standard-library validator and dry run and hands a person one clear install step. It also prepares the clean retirement of a role. It prints a Mermaid org chart from the roster (--org-chart) and never decides that a role exists. Use it when an agreed role change needs writing up, checking or preparing for install.",
+  "owner": {
+    "name": "Bhawesh Tibrewal"
+  },
+  "plugins": [
+    {
+      "name": "talent-operations-agent",
+      "source": "./",
+      "description": "Agent roster and role-file maintainer for teams of AI agents (talent operations for an agent team). Writes a new agent role file plus its playbook from an agreed brief, makes the smallest correct edit to an existing role, keeps the roster in step with the role files, validates every change with a shipped standard-library validator and dry run and hands a person one clear install step. It also prepares the clean retirement of a role. It prints a Mermaid org chart from the roster (--org-chart) and never decides that a role exists. Use it when an agreed role change needs writing up, checking or preparing for install."
+    }
+  ]
+}
