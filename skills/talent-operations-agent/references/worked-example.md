@@ -31,7 +31,7 @@ the same change.
 $ python3 S/validate_roles.py --roles team/agents --dry-run --install-dir .claude/agents
 new: 1
 updated: 1
-unchanged: 7
+unchanged: 6
 refused: 0
 hand-edited: 1 (qa-checker.md)
 orphaned: 0
