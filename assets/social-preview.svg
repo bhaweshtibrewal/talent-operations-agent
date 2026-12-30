@@ -118,27 +118,27 @@
 <line x1="1206.4" y1="256.2" x2="1038.3" y2="252.7" stroke="#FFA066" stroke-opacity="0.35" stroke-width="1.2"/>
 <line x1="1030.7" y1="210.6" x2="1038.3" y2="252.7" stroke="#FFA066" stroke-opacity="0.35" stroke-width="1.2"/>
 <line x1="1030.7" y1="210.6" x2="1022.7" y2="159.3" stroke="#FFA066" stroke-opacity="0.35" stroke-width="1.2"/>
-<circle cx="1022.7" cy="159.3" r="20" fill="url(#halo)"/>
+<circle cx="1022.7" cy="159.3" r="20" fill="#FFA066" fill-opacity=".14"/>
 <circle cx="1022.7" cy="159.3" r="4.2" fill="#FFA066"/>
-<circle cx="1022.7" cy="159.3" r="9" fill="none" stroke="#FFA066" stroke-opacity=".45"/>
-<circle cx="760.8" cy="196.7" r="20" fill="url(#halo)"/>
+<circle cx="1022.7" cy="159.3" r="9" fill="none" stroke="#FFA066" stroke-opacity=".5"/>
+<circle cx="760.8" cy="196.7" r="20" fill="#FFA066" fill-opacity=".14"/>
 <circle cx="760.8" cy="196.7" r="4.2" fill="#FFA066"/>
-<circle cx="760.8" cy="196.7" r="9" fill="none" stroke="#FFA066" stroke-opacity=".45"/>
-<circle cx="1038.3" cy="252.7" r="20" fill="url(#halo)"/>
+<circle cx="760.8" cy="196.7" r="9" fill="none" stroke="#FFA066" stroke-opacity=".5"/>
+<circle cx="1038.3" cy="252.7" r="20" fill="#FFA066" fill-opacity=".14"/>
 <circle cx="1038.3" cy="252.7" r="4.2" fill="#FFA066"/>
-<circle cx="1038.3" cy="252.7" r="9" fill="none" stroke="#FFA066" stroke-opacity=".45"/>
-<circle cx="1133.0" cy="520.9" r="20" fill="url(#halo)"/>
+<circle cx="1038.3" cy="252.7" r="9" fill="none" stroke="#FFA066" stroke-opacity=".5"/>
+<circle cx="1133.0" cy="520.9" r="20" fill="#FFA066" fill-opacity=".14"/>
 <circle cx="1133.0" cy="520.9" r="4.2" fill="#FFA066"/>
-<circle cx="1133.0" cy="520.9" r="9" fill="none" stroke="#FFA066" stroke-opacity=".45"/>
-<circle cx="1124.1" cy="265.3" r="20" fill="url(#halo)"/>
+<circle cx="1133.0" cy="520.9" r="9" fill="none" stroke="#FFA066" stroke-opacity=".5"/>
+<circle cx="1124.1" cy="265.3" r="20" fill="#FFA066" fill-opacity=".14"/>
 <circle cx="1124.1" cy="265.3" r="4.2" fill="#FFA066"/>
-<circle cx="1124.1" cy="265.3" r="9" fill="none" stroke="#FFA066" stroke-opacity=".45"/>
-<circle cx="1206.4" cy="256.2" r="20" fill="url(#halo)"/>
+<circle cx="1124.1" cy="265.3" r="9" fill="none" stroke="#FFA066" stroke-opacity=".5"/>
+<circle cx="1206.4" cy="256.2" r="20" fill="#FFA066" fill-opacity=".14"/>
 <circle cx="1206.4" cy="256.2" r="4.2" fill="#FFA066"/>
-<circle cx="1206.4" cy="256.2" r="9" fill="none" stroke="#FFA066" stroke-opacity=".45"/>
-<circle cx="1030.7" cy="210.6" r="20" fill="url(#halo)"/>
+<circle cx="1206.4" cy="256.2" r="9" fill="none" stroke="#FFA066" stroke-opacity=".5"/>
+<circle cx="1030.7" cy="210.6" r="20" fill="#FFA066" fill-opacity=".14"/>
 <circle cx="1030.7" cy="210.6" r="4.2" fill="#FFA066"/>
-<circle cx="1030.7" cy="210.6" r="9" fill="none" stroke="#FFA066" stroke-opacity=".45"/>
+<circle cx="1030.7" cy="210.6" r="9" fill="none" stroke="#FFA066" stroke-opacity=".5"/>
 <circle cx="1226.8" cy="579.0" r="0.7" fill="#7C776E" fill-opacity=".5"/>
 <circle cx="443.3" cy="418.3" r="0.8" fill="#7C776E" fill-opacity=".5"/>
 <circle cx="680.3" cy="351.3" r="1.0" fill="#7C776E" fill-opacity=".5"/>
@@ -201,9 +201,9 @@
 <circle cx="1150.6" cy="263.3" r="0.6" fill="#7C776E" fill-opacity=".5"/>
 <rect width="1280" height="640" fill="url(#fade)"/>
 </g>
-<rect x="72" y="68" width="278" height="30" rx="15" fill="#15151A" stroke="#2A2A31"/>
+<rect x="72" y="68" width="404" height="30" rx="15" fill="#15151A" stroke="#2A2A31"/>
 <circle cx="89" cy="83" r="4.5" fill="#FFA066"/>
-<text x="103" y="88" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#B9B4AA">XTARVRSE SKILLS  ·  PEOPLE</text>
+<text x="103" y="88" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#B9B4AA">BHAWESH TIBREWAL  ·  AI AGENT  ·  PEOPLE</text>
 <text x="69" y="298" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="55" font-weight="700" letter-spacing="-1.6" fill="#F6F3EC">Talent Operations Agent</text>
 <text x="72" y="349" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="28" fill="#B9B4AA">Turn agreed role changes into validated agent files</text>
 <rect x="72.5" y="516.5" width="731" height="52" rx="26" fill="#15151A" stroke="#2A2A31"/>
