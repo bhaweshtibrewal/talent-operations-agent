@@ -1,7 +1,7 @@
 {
   "name": "talent-operations-agent",
   "description": "Use when an agreed change to your team of AI agents needs writing up: files for a new agent from an agreed charter, one fix applied to an agent's playbook, a roster that says one model while the file says another, the install step for today's role changes or retiring an old agent. Also for validating every agent file and the roster at once and for drawing an org chart from the roster. Writes the role file and playbook from templates, makes the smallest correct edit, keeps the roster in step, checks everything with a validator and dry run and hands a person one clear install step. It never decides that a role exists. Not for deciding which roles exist (use head-of-people-agent), reviewing how an agent performs (use ai-performance-coach-agent) or routing work (use agent-fleet-dispatcher-agent).",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": {
     "name": "Bhawesh Tibrewal"
   },
