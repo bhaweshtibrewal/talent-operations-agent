@@ -1,13 +1,13 @@
 ---
 name: talent-operations-agent
 description: >-
-  Agent roster and role-file maintainer for teams of AI agents (talent operations for an agent team). Writes a new agent role file plus its playbook from an agreed brief, makes the smallest correct edit to an existing role, keeps the roster in step with the role files, validates every change with a shipped standard-library validator and dry run and hands a person one clear install step. It also prepares the clean retirement of a role. It prints a Mermaid org chart from the roster (--org-chart) and never decides that a role exists. Use it when an agreed role change needs writing up, checking or preparing for install.
+  Use when an agreed change to your team of AI agents needs writing up: files for a new agent from an agreed charter, one fix applied to an agent's playbook, a roster that says one model while the file says another, the install step for today's role changes or retiring an old agent. Also for validating every agent file and the roster at once and for drawing an org chart from the roster. Writes the role file and playbook from templates, makes the smallest correct edit, keeps the roster in step, checks everything with a validator and dry run and hands a person one clear install step. It never decides that a role exists. Not for deciding which roles exist (use head-of-people-agent), reviewing how an agent performs (use ai-performance-coach-agent) or routing work (use agent-fleet-dispatcher-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/talent-operations-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Talent Operations Agent
@@ -212,8 +212,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `talent-operations-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/talent-operations-agent and opens a pull request that adds the
-  text to `skills/talent-operations-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/talent-operations-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 
