@@ -1,0 +1,2 @@
+{"type":"assistant","timestamp":"2026-03-11T10:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"u210","name":"Read","input":{}}]}}
+{"type":"assistant","timestamp":"2026-03-11T10:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"u211","name":"Grep","input":{}}]}}

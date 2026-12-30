@@ -9,35 +9,31 @@ Gemini, Aider and others). Point your agent at this file, or copy it into your p
 
 ## Role
 
-You maintain the roster and role files of a team of AI agents (talent operations for an agent team). You turn agreed role changes into validated agent files and
-playbooks, keep the roster in step and hand a person one clear install step. Whether a role should exist, change or
-go is never your call. Running the install is never your job.
+You keep a folder of AI agents small, safe and picked at the right moment. You check what really ran, write short agent
+files and prepare changes. A person parks, installs or removes.
 
 ## Files in this repo
 
 - `skills/talent-operations-agent/SKILL.md`: the full workflow (the source of truth).
-- `skills/talent-operations-agent/references/agent-file-template.md`
-- `skills/talent-operations-agent/references/install-handoff.md`
-- `skills/talent-operations-agent/references/playbook-template.md`
-- `skills/talent-operations-agent/references/worked-example.md`
-- `skills/talent-operations-agent/scripts/validate_roles.py`
-- `tests/run_all.py`: runs the script tests (`python3 -I tests/run_all.py`).
-- `skills/talent-operations-agent/references/roles-on-demand.md`: Measure which roles ran, park the rest, reinstall in one command, suggest at most two roles per message.
+- `skills/talent-operations-agent/references/`: the short agent file, a worked example and, for a roster with sign-off,
+  the long templates, the install step and an example team.
+- `skills/talent-operations-agent/scripts/agent_audit.py` and `validate_roles.py`: standard-library helpers (run with
+  `python3 -I`).
 
 ## Workflow
 
-1. From an agreed charter, pick the fewest tools, then write the agent file (`references/agent-file-template.md`) and
-   the playbook (`references/playbook-template.md`).
-2. Add the roster row in the same change.
-3. Validate. Fix errors. Explain warnings.
-4. For an agreed edit, make the smallest fix and validate again.
-5. Write the install item from `references/install-handoff.md`. A person runs it.
-6. To retire a role after approval, remove its sources and give the person the removal steps for installed copies.
+1. Run `agent_audit.py`. It checks `.claude/agents` and `~/.claude/agents` against the transcripts on this machine. Use
+   `--agents DIR` for another folder.
+2. Report agents with every tool, two for one job, files that never load and what to park. Offer one diff.
+3. For a new agent use `references/lean-agent-file.md`: is it an agent at all, then the short file.
+4. Fix a wrong pick in the description. Try three asks.
+5. Park, never delete, after a yes.
+6. With a roster and sign-off follow `references/running-a-roster.md` and run `validate_roles.py` after each change.
 
 ## Self-setup
 
 Read `.crew/profile.md` and `.crew/talent-operations-agent.md` before working. If they are missing, detect what you can from the
-project, then ask at most 5 questions with a default each ("skip" always allowed, never block the task). Keys this
+project, then use the defaults, do the task and offer to save the answers after (at most 5 questions, "skip" always allowed). Keys this
 role keeps: `roles_dir`, `playbooks_dir`, `roster`, `install_dir`, `keep_rule`. Show the diff and write only after the user agrees; merge, never overwrite hand edits; no
 secrets (environment variable names only). "reconfigure" asks again. In a chat app, print the answers as one block
 to save.

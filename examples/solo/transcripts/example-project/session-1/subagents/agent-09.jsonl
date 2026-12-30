@@ -1,0 +1,4 @@
+{"type":"assistant","timestamp":"2026-03-02T10:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"u90","name":"Read","input":{}}]}}
+{"type":"assistant","timestamp":"2026-03-02T10:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"u91","name":"Grep","input":{}}]}}
+{"type":"assistant","timestamp":"2026-03-02T10:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"u92","name":"Bash","input":{}}]}}
+{"type":"assistant","timestamp":"2026-03-02T10:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"u93","name":"Glob","input":{}}]}}

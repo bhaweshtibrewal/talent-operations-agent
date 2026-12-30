@@ -2,6 +2,13 @@
 
 All notable changes to Talent operations are listed here. Versions follow semantic versioning.
 
+## v0.5.0
+
+- New: `agent_audit.py` checks any folder of Claude Code agents against what really ran: the cost of each description, runs, tools never used, files that never load, two agents for one job and a keep, park or merge pick. It needs no roster and prints no word of a transcript.
+- New: `references/lean-agent-file.md`, with a test if it should be an agent at all, a short file ready to copy and three asks to try it.
+- The path for one person comes first. The roster, the sign-off and the validator moved word for word into `references/running-a-roster.md`. `SKILL.md` is shorter and gives a result before it asks anything.
+- The worked example is one founder's folder. The roster example is kept as `worked-example-roster.md`.
+
 ## v0.4.0
 
 - The worked example is corrected: what it says now follows from its own numbers and sources.

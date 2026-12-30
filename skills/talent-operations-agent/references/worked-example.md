@@ -1,53 +1,42 @@
-# Worked example (invented)
+# Worked example: six files, three that work
 
-Company A runs a small team of AI agents in one repo: `team/agents/`, `team/playbooks/` and `team/roster.csv`.
+Invented agents and runs. A founder copied agent files from the web over some months. They are in `examples/solo/` in
+the repo.
 
-## 1. The brief
-
-The head of people agent and the founder signed off a charter: a Release Notes Writer, product team, reports to the
-product marketing lead, owns the changelog, a mid-size model because the work is short and well defined, cadence on
-every release, three KPIs.
-
-## 2. The files
-
-- Tools, fewest first: it reads pull requests and writes one file, so Read, Grep, Glob and Write. No shell, no web.
-- Agent file and playbook written from the templates. The shipped copies are in `example-team/`.
-- Roster row added with every column filled.
-
-## 3. Validate
+`python3 -I scripts/agent_audit.py --agents agents --transcripts transcripts --today 2026-03-31 --ignore-age` prints:
 
 ```text
-$ python3 S/validate_roles.py --roles team/agents --playbooks team/playbooks --roster team/roster.csv
-WARN  drift: support-triage: roster model 'a small model' but file model 'a mid-size model'
-9 roles, 0 errors, 1 warnings
+5 agents, about 169 tokens of descriptions in every session (4 characters a token, an estimate)
+KEEP      code-reviewer: ran 11 times, about 29 tokens a session
+KEEP      support-reply: ran 6 times, about 22 tokens a session
+KEEP      release-notes: ran 4 times, about 19 tokens a session
+PARK      seo-writer: ran 0 times, about 73 tokens a session
+MERGE     bug-hunter: ran 0 times, asks for the same work as code-reviewer, about 26 tokens a session
+IDLE TOOL release-notes: never used Grep, WebFetch in 4 runs. Take them out
+ALL TOOLS seo-writer: no tools line, so it may use every tool you have.
+ALL TOOLS support-reply: no tools line, so it may use every tool you have. It used only: Grep, Read
+SAME ASK  bug-hunter and code-reviewer: 70% of the words match (bug, code, commit, missing, problem, security). Which one should Claude pick?
+FIX       old-tester.md: no description, so Claude Code skips it
+3 ran, 2 did not. Parking those saves about 99 tokens in every session
 ```
 
-The drift was an older edit. The roster is the source of truth, so the file was changed back to the small model in
-the same change.
+## What she did with it, in ten minutes
 
-## 4. Dry run
+| Finding | Change |
+|---|---|
+| bug-hunter and code-reviewer want the same work and only one ever ran | the one good line of bug-hunter, "when a test fails", went into code-reviewer. The file is parked |
+| seo-writer never ran | parked |
+| support-reply may use every tool and used two | `tools: Read, Grep`. An agent that reads customer mail has no shell now |
+| release-notes never used two of its four | `tools: Read, Write` |
+| old-tester has no description, so it never loaded at all | deleted by her, nobody had missed it |
 
-```text
-$ python3 S/validate_roles.py --roles team/agents --dry-run --install-dir .claude/agents
-new: 1
-updated: 1
-unchanged: 6
-refused: 0
-hand-edited: 1 (qa-checker.md)
-orphaned: 0
-9 roles, 0 errors, 0 warnings
+The tokens were the small part: 99 in a session. What counted was the rights. A pasted customer mail can carry an
+instruction, and the agent that read it could have run commands.
+
+## The code-reviewer line after the merge
+
+```yaml
+description: Reviews a change for bugs, security problems and missing tests. Use before a commit, after changing code or when a test fails. Not for style or naming.
 ```
 
-qa-checker.md had been edited by hand in the install folder. One line for the person: "Installing would overwrite a
-hand edit that adds a rule about flaky tests. Copy that rule into the source file first."
-
-## 5. Install item
-
-```text
-Install today's role changes (about 2 minutes).
-Run, from the repo root:
-  ./team/install.sh
-It writes 1 new and 1 updated file into .claude/agents/. It changes nothing else there.
-Hand-edited: qa-checker.md, skipped until its hand edit is copied to the source.
-The changes take effect at the next new session in this tool.
-```
+She ran the audit again after 30 days.

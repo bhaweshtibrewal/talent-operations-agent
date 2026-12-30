@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Which of your Claude Code subagents earn their place? Checks any agents folder against what really ran. Reads only.
+
+Usage:
+    python3 -I agent_audit.py                                  # .claude/agents and ~/.claude/agents
+    python3 -I agent_audit.py --agents DIR [--agents DIR2] [--transcripts DIR] [--days 30] [--ignore-age]
+
+For each agent: what its description costs in every session, how often it ran, tools it may use and never used, a file
+that Claude Code skips, two agents that ask for the same work and one pick: KEEP, PARK, MERGE, NEW or FIX.
+
+Runs come from the session transcripts on this machine (default ~/.claude/projects). Claude Code deletes them after 30
+days unless cleanupPeriodDays says otherwise, so the script prints how far back they go and never calls an agent unused
+when it has no history. It prints names and counts, never a word of a prompt or a transcript. No network, nothing is
+written, moved or deleted. Exit code 0 when it ran, 2 when it found nothing to read.
+"""
+import argparse
+import collections
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import sys
+
+TOOL = "agent_audit"
+WARN_TOKENS = 15000  # Claude Code warns at start when all descriptions together pass this
+SMALL = set("""a about after all an and any are as at be before by can do does each for from has have how if in into is it its
+no not of on one only or other out so than that the their them then these they this to under up use used user when where which
+while who will with you your agent agents task tasks work works ask asks asked proactively should must also using via""".split())
+
+
+def fail(message):
+    print(f"{TOOL}: {message}", file=sys.stderr)
+    raise SystemExit(2)
+
+
+def frontmatter(text):
+    """The simple keys of a file header: plain, quoted, folded (>- or |) and list values. None when there is no header."""
+    lines = text.lstrip("\ufeff").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None
+    data, key = {}, None
+    for line in lines[1:]:
+        if line.strip() == "---":
+            return {k: " ".join(v).strip() for k, v in data.items()}
+        m = re.match(r"^([A-Za-z_-]+):\s*(.*)$", line)
+        if m:
+            key, value = m[1], m[2].strip()
+            data[key] = [] if re.fullmatch(r"[>|][+-]?\d*", value) else [value.strip("\"'")]
+        elif key and line.strip():
+            part = line.strip()
+            data[key].append(part[2:].strip("\"'") + "," if part.startswith("- ") else part)
+    return None
+
+
+def tool_names(value):
+    names = re.findall(r"[A-Za-z_][\w-]*(?:\([^)]*\))?", value.strip("[]"))
+    return sorted({n.split("(")[0] for n in names})
+
+
+def read_agents(folders):
+    agents, broken = [], []
+    for folder in folders:
+        for path in sorted(pathlib.Path(folder).rglob("*.md")):
+            try:
+                text = path.read_text(encoding="utf-8")
+                age = dt.date.fromtimestamp(path.stat().st_mtime)
+            except (OSError, UnicodeDecodeError):
+                broken.append((path.name, "cannot be read as text"))
+                continue
+            head = frontmatter(text)
+            if head is None:
+                broken.append((path.name, "no closed --- header, so it is not loaded as an agent"))
+            elif not head.get("name"):
+                broken.append((path.name, "no name, so Claude Code treats it as a note and skips it"))
+            elif not head.get("description"):
+                broken.append((path.name, "no description, so Claude Code skips it"))
+            else:
+                agents.append(dict(name=head["name"], desc=head["description"], tools=tool_names(head["tools"]) if head.get("tools") else None,
+                                   file=path.name, folder=str(folder), changed=age))
+    return agents, broken
+
+
+def day_of(stamp):
+    try:
+        return dt.date.fromisoformat(str(stamp)[:10])
+    except ValueError:
+        return None
+
+
+def read_runs(root, start, today):
+    """(runs by agent, tools used by agent, runs whose tools were seen, oldest day in the transcripts, unreadable lines)."""
+    runs, used, seen_runs, oldest, odd, ids = collections.Counter(), collections.defaultdict(set), collections.Counter(), None, 0, set()
+    for path in sorted(pathlib.Path(root).rglob("*.jsonl")):
+        kind = None
+        if path.parent.name == "subagents":
+            try:
+                kind = json.loads(path.with_suffix(".meta.json").read_text(encoding="utf-8")).get("agentType")
+            except (OSError, ValueError, AttributeError):
+                kind = None
+        inside = False
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                for line in fh:
+                    if '"timestamp"' not in line:
+                        continue
+                    if '"tool_use"' not in line and oldest is not None and '"timestamp":"' + str(oldest) <= line[line.find('"timestamp"'):][:23]:
+                        continue
+                    try:
+                        entry = json.loads(line)
+                    except ValueError:
+                        odd += 1
+                        continue
+                    if not isinstance(entry, dict):
+                        continue
+                    day = day_of(entry.get("timestamp"))
+                    if day is None:
+                        continue
+                    oldest = day if oldest is None else min(oldest, day)
+                    if not start <= day <= today:
+                        continue
+                    message = entry.get("message")
+                    content = message.get("content") if isinstance(message, dict) else None
+                    for block in content if isinstance(content, list) else []:
+                        if not isinstance(block, dict) or block.get("type") != "tool_use":
+                            continue
+                        name, given = str(block.get("name")), block.get("input")
+                        if kind:
+                            used[kind].add(name)
+                            inside = True
+                        if name in ("Agent", "Task") and isinstance(given, dict) and given.get("subagent_type"):
+                            if block.get("id") not in ids:
+                                ids.add(block.get("id"))
+                                runs[str(given["subagent_type"])] += 1
+        except OSError:
+            odd += 1
+        if kind and inside:
+            seen_runs[kind] += 1
+    return runs, used, seen_runs, oldest, odd
+
+
+def key_words(text):
+    words = (w.rstrip("s") for w in re.findall(r"[a-z][a-z-]{2,}", text.lower()))
+    return {w for w in words if w not in SMALL and len(w) > 2}
+
+
+def similar(agents):
+    """Pairs whose descriptions ask for the same work: half of the shorter one's own words, five at least."""
+    bags = {a["name"]: key_words(a["desc"]) for a in agents}
+    common = collections.Counter(w for bag in bags.values() for w in bag)
+    if len(bags) >= 6:
+        bags = {n: {w for w in bag if common[w] <= max(2, len(bags) // 3)} for n, bag in bags.items()}
+    names, pairs = sorted(bags), []
+    for i, one in enumerate(names):
+        for two in names[i + 1:]:
+            both = bags[one] & bags[two]
+            least = min(len(bags[one]), len(bags[two]))
+            if len(both) >= 5 and len(both) / least >= 0.5:
+                pairs.append((len(both) / least, one, two, sorted(both)))
+    return sorted(pairs, reverse=True)
+
+
+def main(argv=None):
+    home = pathlib.Path.home()
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--agents", action="append", help="a folder of agent files (repeat for more; default .claude/agents and ~/.claude/agents)")
+    ap.add_argument("--transcripts", default=str(home / ".claude" / "projects"))
+    ap.add_argument("--days", type=int, default=30, help="how far back to count runs (default 30)")
+    ap.add_argument("--today", type=dt.date.fromisoformat, default=None, help="a date like 2026-12-31")
+    ap.add_argument("--ignore-age", action="store_true", help="judge files that changed inside the window too (after a fresh clone)")
+    args = ap.parse_args(argv)
+    if args.days < 1:
+        fail("--days must be 1 or more")
+    today = args.today or dt.date.today()
+    start = today - dt.timedelta(days=args.days)
+    wanted = args.agents or [".claude/agents", str(home / ".claude" / "agents")]
+    folders = [f for f in wanted if os.path.isdir(f)]
+    if args.agents and len(folders) < len(wanted):
+        fail(f"no folder at {next(f for f in wanted if f not in folders)}")
+    if not folders:
+        fail("no .claude/agents here and no ~/.claude/agents. Name a folder with --agents")
+    agents, broken = read_agents(folders)
+    if not agents and not broken:
+        fail(f"no .md files in {', '.join(folders)}")
+    has_history = os.path.isdir(args.transcripts)
+    runs, used, seen_runs, oldest, odd = read_runs(args.transcripts, start, today) if has_history else ({}, {}, {}, None, 0)
+    known = oldest is not None
+    full = known and oldest <= start
+    cost = {id(a): max(1, round(len(a["desc"]) / 4)) for a in agents}
+    total = sum(cost.values())
+    print(f"{len(agents)} agents, about {total:,} tokens of descriptions in every session (4 characters a token, an estimate)")
+    if total > WARN_TOKENS:
+        print(f"TOO MUCH  Claude Code warns above {WARN_TOKENS:,} tokens. Shorten or park the longest first")
+    if not known:
+        print(f"NO RUNS   nothing readable in {args.transcripts}, so nobody is called unused. Name the folder with --transcripts")
+    elif not full:
+        print(f"SHORT     the transcripts start on {oldest}, later than the {args.days} days you asked for. A rare agent may be missing")
+    pairs = similar(agents)
+    count = {a["name"]: (runs.get(a["name"], 0) if known else 0) for a in agents}
+    merge = {}
+    for _, one, two, _ in pairs:
+        low, high = sorted((one, two), key=lambda n: count[n])
+        if known and count[low] == 0 and count[high] > 0:
+            merge.setdefault(low, high)
+    names = collections.Counter(a["name"] for a in agents)
+    groups = collections.defaultdict(list)
+    for a in sorted(agents, key=lambda a: (-count[a["name"]], -cost[id(a)], a["name"])):
+        name, n = a["name"], count[a["name"]]
+        fresh = a["changed"] > start and not args.ignore_age
+        pick = ("KEEP" if n else "UNKNOWN" if not known else "NEW" if fresh else "MERGE" if name in merge else "PARK")
+        groups[pick].append(a)
+        what = f"ran {n} times" if n != 1 else "ran once"
+        if pick == "MERGE":
+            what += f", asks for the same work as {merge[name]}"
+        if pick == "NEW":
+            what += f", but the file changed on {a['changed']}: too young to judge"
+        print(f"{pick:<9} {name}: {what if known else 'no history to judge by'}, about {cost[id(a)]} tokens a session")
+    for a in agents:
+        name = a["name"]
+        if a["tools"] is None:
+            seen = sorted(used.get(name, ()))
+            hint = f" It used only: {', '.join(seen)}" if seen and seen_runs.get(name, 0) >= 3 else ""
+            print(f"ALL TOOLS {name}: no tools line, so it may use every tool you have.{hint}")
+        elif seen_runs.get(name, 0) >= 3:
+            idle = [t for t in a["tools"] if t not in used[name]]
+            if idle:
+                print(f"IDLE TOOL {name}: never used {', '.join(idle)} in {seen_runs[name]} runs. Take them out")
+    for name, times in sorted(names.items()):
+        if times > 1:
+            print(f"TWO FILES {name}: {times} files have this name. Only one loads; the project folder wins over your own")
+    for share, one, two, words in pairs:
+        print(f"SAME ASK  {one} and {two}: {share:.0%} of the words match ({', '.join(words[:6])}). Which one should Claude pick?")
+    for file, why in broken:
+        print(f"FIX       {file}: {why}")
+    idle = groups["PARK"] + groups["MERGE"]
+    if known:
+        print(f"{len(groups['KEEP'])} ran, {len(idle)} did not. Parking those saves about {sum(cost[id(a)] for a in idle):,} tokens in every session")
+    if odd:
+        print(f"NOT READ  {odd} transcript lines or files. The run counts may be too low")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

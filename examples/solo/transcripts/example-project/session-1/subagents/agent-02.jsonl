@@ -1,0 +1,3 @@
+{"type":"assistant","timestamp":"2026-03-08T10:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"u20","name":"Read","input":{}}]}}
+{"type":"assistant","timestamp":"2026-03-08T10:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"u21","name":"Grep","input":{}}]}}
+{"type":"assistant","timestamp":"2026-03-08T10:00:00Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"u22","name":"Bash","input":{}}]}}
