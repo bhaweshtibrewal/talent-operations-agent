@@ -22,6 +22,11 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
+**What it won't do:** deciding which roles exist (use the [Head of People Agent](https://github.com/bhaweshtibrewal/head-of-people-agent)), reviewing how an agent performs (use the [AI Performance Coach Agent](https://github.com/bhaweshtibrewal/ai-performance-coach-agent)) or routing work (use the [Agent Fleet Dispatcher Agent](https://github.com/bhaweshtibrewal/agent-fleet-dispatcher-agent)).
+
+<details>
+<summary><b>Everything it does, in full</b></summary>
+
 <h3>Point it at any agents folder and get the fix</h3>
 
 A chat can read your agent files. It cannot tell you that one never ran or that another has a shell it never used. A small
@@ -46,11 +51,6 @@ of an agent is, runs on another machine or a tool you need once a year.
 `--repeats` shows the three jobs you hand to a general agent most, such as "review pull request": how often, how many tokens, which
 tools and one title each. `--draft new-agent.md` writes the first one as an agent file with only the tools those runs used. What the
 runs cannot tell (the steps, when it is finished) stands in square brackets for you and your agent to fill. English titles only.
-
-**What it won't do:** deciding which roles exist (use the [Head of People Agent](https://github.com/bhaweshtibrewal/head-of-people-agent)), reviewing how an agent performs (use the [AI Performance Coach Agent](https://github.com/bhaweshtibrewal/ai-performance-coach-agent)) or routing work (use the [Agent Fleet Dispatcher Agent](https://github.com/bhaweshtibrewal/agent-fleet-dispatcher-agent)).
-
-<details>
-<summary><b>Everything it does, in full</b></summary>
 
 1. **The audit.** Runs, description cost, unused tools, files that never load, overlaps and a pick for each agent.
 2. **The diff.** A tools line made from the tools an agent used in three runs or more, and the exact lines to park the rest.
