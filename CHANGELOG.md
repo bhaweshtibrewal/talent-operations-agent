@@ -2,6 +2,12 @@
 
 All notable changes to Talent operations are listed here. Versions follow semantic versioning.
 
+## v0.6.3
+
+- The page has a new title: "Talent Operations: see which AI agents earn their place". What it runs in stands in the first line under it.
+- New part "Make this agent better": how to report a wrong answer or change the text in the browser, without a terminal.
+- `tools/check_repo.py` is the crew's current copy.
+
 ## v0.6.2
 
 - Fixed: `agent_audit.py --repeats` grouped titles by their first word. On a real history that gave a long list of words such as "round", "finish" and "independent". It groups by what is done to what now, such as "review pull request". It shows the first three with runs, tokens, tools and one title.

@@ -1,7 +1,7 @@
 {
   "name": "talent-operations-agent",
   "description": "Use when you want to know which of your Claude Code agents earn their place, two agents do the same job, the wrong agent gets picked, an agent has more tools than it needs, an agent that reads mail or web pages may also run commands, you want a new agent file written or an old agent retired. Also when you have no agents yet and hand the same job to a general agent again and again. A small script checks any .claude/agents folder against what really ran on your machine, then writes one diff with a tools line made from the tools each agent used and the exact lines to park the rest. Changes no agent file by itself: a person applies the diff. Not for deciding which roles a company needs (use head-of-people-agent), reviewing how well an agent performs (use ai-performance-coach-agent) or routing work (use agent-fleet-dispatcher-agent).",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "author": {
     "name": "Bhawesh Tibrewal"
   },
