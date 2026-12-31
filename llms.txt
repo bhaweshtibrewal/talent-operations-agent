@@ -1,6 +1,6 @@
 # Talent Operations Agent
 
-> Talent Operations Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It checks a folder of Claude Code agents against what really ran: keep, park or merge, tools never used and files that never load. Then it writes the fix as one diff. It also writes short agent files. Free under Apache-2.0.
+> Talent Operations Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. See which of your AI agents really run and what the others may touch. A small script checks any .claude/agents folder against what really ran on your machine, then writes one diff with a tools line made from the tools each agent used and the exact lines to park the rest. Changes no agent file by itself: a person applies the diff. Free under Apache-2.0.
 
 Talent Operations Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/talent-operations-agent. Apache-2.0. See NOTICE.
