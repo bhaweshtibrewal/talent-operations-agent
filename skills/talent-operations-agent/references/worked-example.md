@@ -62,9 +62,11 @@ She ran the audit again after 30 days.
 
 ```text
 5 runs of a general agent since 2026-03-01
-REPEAT    reconcile (invoices): 4 runs. Tools: Read in 4, Bash in 3, Grep in 1
+REPEAT 1  reconcile invoices: 3 runs. Example: "Reconcile March invoices"
+          tools: Read in 3, Bash in 2
 A job that comes back may earn its own file with only these tools. The table in references/lean-agent-file.md decides
 ```
 
-Four times in a month, it reads a lot and gives back a little: an agent. She got `invoice-check.md` with `tools: Read, Bash(python3 *)`
+Three times in a month, it reads a lot and gives back a little: an agent. With `--draft invoice-check.md` the script wrote the header with
+these two tools and the headings of the body. She filled what stood in square brackets and got `invoice-check.md` with `tools: Read, Bash(python3 *)`
 and the last line "Give back: the invoices with no payment and the payments with no invoice. Nothing else."

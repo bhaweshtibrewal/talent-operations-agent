@@ -24,7 +24,7 @@ files and prepare changes. A person parks, installs or removes.
    machine. Use `--agents DIR` for another folder.
 2. Report agents that read outside text and may act, then the diff, two agents for one job and what to park.
 3. Write new descriptions with a "Not for" for each overlapping pair and add them to the diff. One yes for all of it.
-4. No agents yet: `agent_audit.py --repeats` shows the jobs handed to a general agent again and again.
+4. No agents yet: `agent_audit.py --repeats` shows the three jobs handed to a general agent most. `--draft new-agent.md` writes the first as an agent file to finish.
 5. A new agent: `references/lean-agent-file.md` says if it should be one, then the short file and three asks to try it.
 6. Park, never delete, after a yes.
 

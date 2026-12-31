@@ -5,17 +5,19 @@ Usage:
     python3 -I agent_audit.py                                  # .claude/agents and ~/.claude/agents
     python3 -I agent_audit.py --agents DIR [--agents DIR2] [--transcripts DIR] [--days 30] [--ignore-age]
     python3 -I agent_audit.py --fix changes.diff               # also writes the tools lines as one diff, changes no agent
-    python3 -I agent_audit.py --repeats                        # jobs you hand to a general agent again and again
+    python3 -I agent_audit.py --repeats                        # the three jobs you hand to a general agent most
+    python3 -I agent_audit.py --repeats --draft new.md         # also writes the first of them as a draft of an agent file
 
 For each agent: what its description costs in every session, how often it ran, tools it may use and never used, a file
 that Claude Code skips, an agent that reads outside text and may act on it, two agents that ask for the same work and one
-pick: KEEP, PARK, MERGE, NEW or FIX. --repeats needs no agent file: it groups the short titles of your general-purpose runs.
+pick: KEEP, PARK, MERGE, NEW or FIX. --repeats needs no agent file: it groups the short titles of your general-purpose runs by what is done to
+what, such as "review pull request". English titles only. The same job under two names counts as two.
 
 Runs come from the session transcripts on this machine (default ~/.claude/projects). Claude Code deletes them after 30
 days unless cleanupPeriodDays says otherwise, so the script prints how far back they go and never calls an agent unused
-when it has no history. It prints names and counts, never a word of a prompt; --repeats prints single words from titles.
+when it has no history. It prints names and counts, never a word of a prompt; --repeats prints one short title for each job.
 It does not see how good an agent's work is, runs on another machine or a tool an agent needs once a year. No network. No
-agent file is changed, moved or deleted; --fix writes one new diff file. Exit code 0 when it ran, 2 when it found nothing.
+agent file is changed, moved or deleted; --fix and --draft write one new file each. Exit code 0 when it ran, 2 when it found nothing.
 """
 import argparse
 import collections
@@ -25,6 +27,7 @@ import json
 import os
 import pathlib
 import re
+import statistics
 import sys
 import unicodedata
 
@@ -38,6 +41,15 @@ WARN_TOKENS = 15000  # Claude Code warns at start when all descriptions together
 SMALL = set("""a about after all an and any are as at be before by can do does each for from has have how if in into is it its
 no not of on one only or other out so than that the their them then these they this to under up use used user when where which
 while who will with you your agent agents task tasks work works ask asks asked proactively should must also using via""".split())
+
+
+VERBS = set("""review fix build check find write draft test deploy update research read verify audit port compare translate summarize summarise count
+clean merge install migrate refactor rewrite edit record render export import sort collect fetch search design plan debug trace measure score proofread
+reconcile answer reply prepare create make add remove convert document monitor investigate analyze analyse explain polish publish release""".split())
+FILLER = SMALL | set("""round rounds finish independent continue next final last first second third new old again more another part batch wave group step phase
+run rerun try redo retry leftover leftovers remaining rest quick small big full whole version open his her my our now then two three four five six seven eight nine ten
+january february march april may june july august september october november december monday tuesday wednesday thursday friday saturday sunday today""".split())
+NOT_IN_DRAFT = HARNESS | {"ToolSearch", "TaskStop", "TaskOutput", "Monitor", "SendMessage", "Agent", "Task"}
 
 
 def fail(message):
@@ -157,24 +169,78 @@ def read_runs(root, start, today):
         if kind and inside:
             seen_runs[kind] += 1
             if kind in GENERAL:
-                general.append((title, mine))
+                general.append((title, mine, path))
     return runs, used, seen_runs, oldest, odd, general
 
 
+def tokens_of(path):
+    """New tokens of one run: input, cache writes and output. What was only read again from the cache is left out. None when nothing is written there."""
+    seen = {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if '"usage"' not in line:
+                    continue
+                try:
+                    message = json.loads(line).get("message")
+                    use = message["usage"]
+                    seen[message.get("id")] = sum(int(use.get(k) or 0) for k in ("input_tokens", "cache_creation_input_tokens", "output_tokens"))
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    continue
+    except OSError:
+        return None
+    return sum(seen.values()) or None
+
+
 def repeats(general):
-    """Jobs handed out again and again: runs whose titles start with the same word, three at least."""
-    groups = collections.defaultdict(list)
-    for title, tools in general:
-        words = re.findall(r"[^\W\d_]{3,}", re.sub(r"\[[^\]]*\]", " ", title.lower()))
-        if words:
-            groups[words[0]].append((words[1:], tools))
+    """Jobs handed out three times or more, most runs first: [(name, titles, tools, paths)]. A job is a verb and the words it goes with."""
+    groups, written = collections.defaultdict(list), {}
+    for title, tools, path in general:
+        title = plain(re.sub(r"\[[^\]]*\]", " ", title)).strip()
+        words = [w for w in re.findall(r"[^\W\d_]{3,}", title.lower()) if w not in FILLER]
+        for i, w in enumerate(words):
+            if w.endswith("s") and not w.endswith("ss") and len(w) > 4:  # invoice and invoices are one thing
+                words[i] = w[:-1]
+            written.setdefault(words[i], w)
+        verb = next((w for w in words if w in VERBS), words[0] if words else None)
+        if verb:
+            groups[verb].append((title, [w for w in words if w != verb], tools, path))
     out = []
-    for first, found in groups.items():
-        if len(found) >= ENOUGH_RUNS:
-            others = collections.Counter(w for words, _ in found for w in set(words) if w not in SMALL)
-            tools = collections.Counter(t for _, ts in found for t in ts)
-            out.append((len(found), first, [w for w, n in others.most_common(3) if n > 1], tools))
-    return sorted(out, key=lambda g: (-g[0], g[1]))
+    for verb, found in groups.items():
+        while len(found) >= ENOUGH_RUNS:
+            often = collections.Counter(w for _, words, _, _ in found for w in dict.fromkeys(words) if w not in VERBS)
+            if not often or often.most_common(1)[0][1] < ENOUGH_RUNS:
+                break
+            thing = often.most_common(1)[0][0]
+            mine = [f for f in found if thing in f[1]]
+            found = [f for f in found if thing not in f[1]]
+            both = collections.Counter(w for _, words, _, _ in mine for w in dict.fromkeys(words) if w not in VERBS)
+            order = [w for w in mine[0][1] if both[w] == len(mine)]  # words that stand in every title of the job, in their order
+            name = " ".join(written[w] for w in [verb] + list(dict.fromkeys(order or [thing]))[:3])
+            out.append((name, [f[0] for f in mine], collections.Counter(t for f in mine for t in f[2]), [f[3] for f in mine]))
+    return sorted(out, key=lambda g: (-len(g[1]), g[0]))
+
+
+def write_draft(path, job):
+    """A new agent file for one job. What the runs cannot tell stands in square brackets for a person to fill."""
+    name, titles, tools, _ = job
+    keep = sorted(t for t, n in tools.items() if 2 * n >= len(titles) and t not in NOT_IN_DRAFT)
+    verb, _, thing = name.partition(" ")
+    asks = " or ".join(f"'{t[:60]}'" for t in sorted(dict.fromkeys(x.replace("'", "").replace(":", "").strip() for x in titles), key=len)[:2])
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "new-agent"
+    body = [f"---\nname: {slug}", f"description: Use when somebody asks to {verb} {thing}, such as {asks}. Gives back [what comes out]. Not for [the nearest other job].",
+            f"tools: {', '.join(keep) or 'Read'}\n---\n", f"You {verb} {thing}. One job for each run.\n", "Read first: [files or places].", "Write only: [files, or nothing].\n",
+            "Steps\n1. [first step]\n2. [second step]\n", "Finished when: [something you can check in a minute].", "Stop and ask when: [the case that needs a person].",
+            "Give back: [the short result]. Nothing else.\n"]
+    try:
+        with open(path, "x", encoding="utf-8", newline="") as fh:
+            fh.write("\n".join(body))
+    except OSError as err:
+        fail(f"cannot write {path}: {err.strerror}")
+    print(f"\nWrote {path}, a draft for \"{name}\". Its tools are the ones at least half of the runs used. Fill what stands in square brackets, then move it to .claude/agents")
+    outside, acts = [t for t in keep if OUTSIDE.search(t)], [t for t in keep if ACTS.search(t)]
+    if outside and acts:
+        print(f"RISK      it would read text from outside ({', '.join(outside)}) and may act on it ({', '.join(acts)}). Take one side out")
 
 
 def with_tools(text, keep, used):
@@ -223,7 +289,12 @@ def main(argv=None):
     ap.add_argument("--ignore-age", action="store_true", help="judge files that changed inside the window too (after a fresh clone)")
     ap.add_argument("--fix", metavar="NEW.diff", help="write the tools lines as one diff to this new file")
     ap.add_argument("--repeats", action="store_true", help="show the jobs you hand to a general agent again and again")
+    ap.add_argument("--draft", metavar="NEW.md", help="with --repeats: write the first job as a draft of an agent file to this new file")
     args = ap.parse_args(argv)
+    if args.draft and not args.repeats:
+        fail("--draft goes with --repeats")
+    if args.draft and os.path.exists(args.draft):
+        fail(f"{args.draft} exists. Name a new file; this script never writes over one")
     if args.fix and os.path.exists(args.fix):
         fail(f"{args.fix} exists. Name a new file; this script never writes over one")
     if args.days < 1:
@@ -235,7 +306,7 @@ def main(argv=None):
     if args.agents and len(folders) < len(wanted):
         fail(f"no folder at {next(f for f in wanted if f not in folders)}")
     if args.repeats:
-        return show_repeats(args.transcripts, start, today)
+        return show_repeats(args.transcripts, start, today, args.draft)
     if not folders:
         fail("no .claude/agents here and no ~/.claude/agents. Name a folder with --agents")
     agents, broken = read_agents(folders)
@@ -336,7 +407,7 @@ def write_fix(path, diff, groups):
         print(f"To park {a['name']}: mkdir -p {q(root)} && mv {q(a['path'])} {q(root)}/")
 
 
-def show_repeats(folder, start, today):
+def show_repeats(folder, start, today, draft=None):
     if not os.path.isdir(folder):
         fail(f"no transcripts at {folder}. Name the folder with --transcripts")
     _, _, _, oldest, odd, general = read_runs(folder, start, today)
@@ -344,12 +415,19 @@ def show_repeats(folder, start, today):
         fail(f"nothing readable in {folder}")
     print(f"{len(general)} runs of a general agent since {max(oldest, start)}")
     found = repeats(general)
-    for n, first, others, tools in found:
-        print(f"REPEAT    {first}{' (' + ', '.join(others) + ')' if others else ''}: {n} runs. Tools: " + ", ".join(f"{t} in {c}" for t, c in tools.most_common(8)))
+    for at, (name, titles, tools, paths) in enumerate(found[:3], 1):
+        cost = [c for c in map(tokens_of, paths) if c]
+        half = f", half of them over {statistics.median_low(cost):,} tokens" if cost else ""
+        print(f"REPEAT {at}  {name}: {len(titles)} runs{half}. Example: \"{min(titles, key=len)[:70]}\"")
+        print("          tools: " + ", ".join(f"{t} in {c}" for t, c in tools.most_common(6)))
+    if len(found) > 3:
+        print(f"{len(found) - 3} more came back three times or more. These three come first")
     if not found:
-        print(f"No job came back {ENOUGH_RUNS} times, so nothing here needs its own agent")
+        print(f"No job came back {ENOUGH_RUNS} times, so nothing here needs its own agent" + (" and no draft was written" if draft else ""))
     else:
         print("A job that comes back may earn its own file with only these tools. The table in references/lean-agent-file.md decides")
+        if draft:
+            write_draft(draft, found[0])
     if odd:
         print(f"NOT READ  {odd} transcript lines or files. The counts may be too low")
     return 0

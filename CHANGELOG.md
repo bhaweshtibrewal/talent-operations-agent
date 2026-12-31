@@ -2,6 +2,12 @@
 
 All notable changes to Talent operations are listed here. Versions follow semantic versioning.
 
+## v0.6.2
+
+- Fixed: `agent_audit.py --repeats` grouped titles by their first word. On a real history that gave a long list of words such as "round", "finish" and "independent". It groups by what is done to what now, such as "review pull request". It shows the first three with runs, tokens, tools and one title.
+- New: `--repeats --draft new-agent.md` writes the first job as an agent file with the tools at least half of its runs used. What the runs cannot tell stands in square brackets. It never writes over a file.
+- Changed: `--repeats` prints one short title for each job. Before, it printed single words only. Read the output before you share it.
+
 ## v0.6.1
 
 - Fixed: `agent_audit.py` printed names from an agent file with their terminal codes and hidden characters, for example out of a repo you cloned. They are taken out now, from the names of files too.

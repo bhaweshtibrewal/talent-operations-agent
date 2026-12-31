@@ -156,7 +156,7 @@ def test_repeats_need_no_agent_file():
     with contextlib.redirect_stdout(out):
         assert audit.main(["--repeats", "--transcripts", str(ROOT / "examples/solo/transcripts"), "--today", "2026-03-31"]) == 0
     text = out.getvalue()
-    assert "REPEAT    reconcile (invoices): 4 runs. Tools: Read in 4, Bash in 3, Grep in 1" in text and "quote" not in text
+    assert 'REPEAT 1  reconcile invoices: 3 runs. Example: "' in text and "tools: Read in 3, Bash in 2" in text and "quote" not in text, text
     with tempfile.TemporaryDirectory() as tmp:
         with contextlib.redirect_stderr(io.StringIO()):
             try:
@@ -174,3 +174,61 @@ def test_control_codes_and_hidden_characters_of_an_agent_file_stay_off_the_scree
     code, out, err = run(files, [call("other", "2026-03-30"), call("other", "2026-01-01", "t2")], "--fix", os.path.join(tempfile.mkdtemp(), "x.diff"))
     assert code == 0 and esc not in out + err and rlo not in out and "\x07" not in out, repr(out)
     assert "bil[31mling" in out and "caf\u00e9-\u65e5\u672c" in out and "by hand" in out, out
+
+
+def repeats(titles, *more, tools=("Read",), tokens=None):
+    """What --repeats says to general-purpose runs with these titles."""
+    with tempfile.TemporaryDirectory() as tmp:
+        sub = pathlib.Path(tmp, "p", "s", "subagents")
+        sub.mkdir(parents=True)
+        for n, title in enumerate(titles):
+            (sub / f"agent-{n}.meta.json").write_text(json.dumps({"agentType": "general-purpose", "description": title}), encoding="utf-8")
+            use = {"input_tokens": tokens or 0, "output_tokens": 10 * n, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 999} if tokens else {}
+            line = {"timestamp": "2026-03-30T10:00:00Z", "message": {"id": f"m{n}", "usage": use, "content": [{"type": "tool_use", "id": f"t{n}{t}", "name": t, "input": {}} for t in tools]}}
+            (sub / f"agent-{n}.jsonl").write_text((json.dumps(line) + "\n") * 2, encoding="utf-8")  # one message is often written twice
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = audit.main(["--repeats", "--transcripts", tmp, "--today", "2026-03-31", *more])
+            except SystemExit as stop:
+                code = stop.code
+        return code, out.getvalue(), err.getvalue()
+
+
+# A blind reader of 2026-12-31: on a real history the groups were loose words such as "round", "finish" and "independent".
+MESSY = ["Round 2 review of pull request 12", "Independent review pull request 13", "Finish review: pull request 14", "[task:x] Review pull request 15",
+         "Round 3 fix login page", "Fix login page again", "Final fix for the login page", "Round 4 translate menu", "Round 5 count birds", "Finish the walls",
+         "Write newsletter May", "Write newsletter June", "Next: write newsletter July", "Test checkout", "Test checkout twice", "Independent test of checkout"]
+
+
+def test_repeats_are_a_verb_and_its_object_and_only_three():
+    code, out, _ = repeats(MESSY, tokens=1000)
+    heads = [x.split(":")[0].split("  ")[1] for x in out.splitlines() if x.startswith("REPEAT")]
+    assert code == 0 and heads == ["review pull request", "fix login page", "test checkout"], out
+    assert "4 runs, half of them over 1,010 tokens" in out and 'Example: "Review pull request 15"' in out, out
+    assert "1 more came back three times or more" in out, out
+
+
+def test_the_first_repeat_becomes_a_draft_and_nothing_is_overwritten():
+    with tempfile.TemporaryDirectory() as tmp:
+        new = pathlib.Path(tmp, "new.md")
+        code, out, _ = repeats(MESSY, "--draft", str(new), tools=("Read", "Grep", "SubagentHandback", "ToolSearch"))
+        text = new.read_text(encoding="utf-8")
+        assert code == 0 and "name: review-pull-request\n" in text and "tools: Grep, Read\n" in text and "Finished when: [" in text and "Review pull request 15" in text, text
+        assert audit.frontmatter(text)["description"].startswith("Use when") and "Not for [" in text
+        assert repeats(MESSY, "--draft", str(new))[0] == 2 and new.read_text(encoding="utf-8") == text
+        risky = pathlib.Path(tmp, "risky.md")
+        assert "RISK" in repeats(MESSY, "--draft", str(risky), tools=("WebFetch", "Bash"))[1]
+        none = pathlib.Path(tmp, "none.md")
+        assert "no draft" in repeats(["Fix a", "Write b"], "--draft", str(none))[1] and not none.exists()
+    assert audit.main is not None and repeats(MESSY)[0] == 0
+
+
+def test_draft_without_repeats_stops():
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        try:
+            audit.main(["--draft", "x.md"])
+            assert False
+        except SystemExit as stop:
+            assert stop.code == 2 and "--repeats" in err.getvalue()

@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/talent-operations-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.6.1"
+  version: "0.6.2"
 ---
 
 # Talent Operations Agent
@@ -27,7 +27,7 @@ python3 -I scripts/agent_audit.py --fix agents.diff
 ```
 
 It looks in `.claude/agents` and `~/.claude/agents` and counts runs in the transcripts on this machine. It prints names
-and counts, never a word from a chat. Then say, in this order:
+and counts, never a word from a chat (`--repeats` shows one short title for each job). Then say, in this order:
 
 1. **RISK and ALL TOOLS.** An agent that reads outside text and may act on it. This is the line that can cost money.
 2. **The diff.** Tools lines made from what each agent used in three runs or more. The script never guesses a tools line for an
@@ -39,9 +39,10 @@ and counts, never a word from a chat. Then say, in this order:
 
 One yes for the whole diff. After that, try the three asks in `references/lean-agent-file.md` in a new session.
 
-**No agents yet?** Run `python3 -I scripts/agent_audit.py --repeats`. It groups the titles of general-purpose runs: a job that came
-back three times, with the tools it used. If the table in `references/lean-agent-file.md` says agent, write the short file
-from that page with only those tools. If it says skill or a line in the instructions, write that.
+**No agents yet?** Run `python3 -I scripts/agent_audit.py --repeats --draft new-agent.md`. It groups the titles of general-purpose runs by verb
+and object and shows the three jobs that came back most, with runs, tokens, tools and one title each. If the table in
+`references/lean-agent-file.md` says agent, finish the draft of the first job: put the user's own words in the description, fill each
+square bracket (steps, "finished when", what comes back) from what those runs did, cut the tools no step names and show it. If it says skill or a line in the instructions, write that.
 
 **Agents for another tool, or no transcripts?** Name the folder with `--agents`. It checks headers, tools and overlaps and
 calls nobody unused. For skills, Claude Code has its own check, `/skill-doctor`
