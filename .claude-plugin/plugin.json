@@ -1,7 +1,7 @@
 {
   "name": "talent-operations-agent",
-  "description": "Use when you have a folder of Claude Code agents and want to know which ones earn their place, two agents do the same job, the wrong agent gets picked, an agent has more tools than it needs, you want a new agent file written, one fix applied to an agent's playbook or an old agent retired. A small script checks any .claude/agents folder against what really ran: the cost of each description, runs, unused tools, files that never load, overlaps and a keep, park or merge pick. Also validates agent files and a roster at once, draws an org chart from the roster and prepares one clear install step. Reads only: a person parks, installs or removes. Not for deciding which roles a company needs (use head-of-people-agent), reviewing how well an agent performs (use ai-performance-coach-agent) or routing work (use agent-fleet-dispatcher-agent).",
-  "version": "0.5.0",
+  "description": "Use when you want to know which of your Claude Code agents earn their place, two agents do the same job, the wrong agent gets picked, an agent has more tools than it needs, an agent that reads mail or web pages may also run commands, you want a new agent file written or an old agent retired. Also when you have no agents yet and hand the same job to a general agent again and again. A small script checks any .claude/agents folder against what really ran on your machine, then writes one diff with a tools line made from the tools each agent used and the exact lines to park the rest. Changes no agent file by itself: a person applies the diff. Not for deciding which roles a company needs (use head-of-people-agent), reviewing how well an agent performs (use ai-performance-coach-agent) or routing work (use agent-fleet-dispatcher-agent).",
+  "version": "0.6.0",
   "author": {
     "name": "Bhawesh Tibrewal"
   },

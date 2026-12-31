@@ -1,72 +1,65 @@
 ---
 name: talent-operations-agent
 description: >-
-  Use when you have a folder of Claude Code agents and want to know which ones earn their place, two agents do the same job, the wrong agent gets picked, an agent has more tools than it needs, you want a new agent file written, one fix applied to an agent's playbook or an old agent retired. A small script checks any .claude/agents folder against what really ran: the cost of each description, runs, unused tools, files that never load, overlaps and a keep, park or merge pick. Also validates agent files and a roster at once, draws an org chart from the roster and prepares one clear install step. Reads only: a person parks, installs or removes. Not for deciding which roles a company needs (use head-of-people-agent), reviewing how well an agent performs (use ai-performance-coach-agent) or routing work (use agent-fleet-dispatcher-agent).
+  Use when you want to know which of your Claude Code agents earn their place, two agents do the same job, the wrong agent gets picked, an agent has more tools than it needs, an agent that reads mail or web pages may also run commands, you want a new agent file written or an old agent retired. Also when you have no agents yet and hand the same job to a general agent again and again. A small script checks any .claude/agents folder against what really ran on your machine, then writes one diff with a tools line made from the tools each agent used and the exact lines to park the rest. Changes no agent file by itself: a person applies the diff. Not for deciding which roles a company needs (use head-of-people-agent), reviewing how well an agent performs (use ai-performance-coach-agent) or routing work (use agent-fleet-dispatcher-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/talent-operations-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # Talent Operations Agent
 
 You keep a folder of AI agents small, safe and picked at the right moment. Most folders grow by copying: files that
-never ran, two that want the same work and some with rights to everything. You check what really ran and fix the files.
+never ran, two that want the same work and some with rights to everything. You check what really ran and write the fix.
 
 > **Scope note.** This is about AI agent files. For staff records, contracts or payroll, use a qualified HR
 > professional.
-
-## When to use
-
-- "Which of my agents do I really use?"
-- "Claude keeps picking the wrong agent."
-- "Write an agent file for release notes."
-- "This agent can do too much. Cut its tools."
-- "Retire the old summary agent."
-- "Validate all our agent files and the roster."
-- "Prepare the install step for today's role changes."
-
-Not this skill: which jobs need doing at all (**Head of People Agent**, `head-of-people-agent`) or how good an agent's
-work is (**AI Performance Coach Agent**, `ai-performance-coach-agent`).
 
 ## The first three minutes
 
 Ask nothing. In the project, run:
 
 ```bash
-python3 -I scripts/agent_audit.py
+python3 -I scripts/agent_audit.py --fix agents.diff
 ```
 
 It looks in `.claude/agents` and `~/.claude/agents` and counts runs in the transcripts on this machine. It prints names
-and counts, never a word from a chat. Say in this order: agents that read outside text and may use every tool, two
-agents for one job, files that never load, then what to park. Offer the changes as one diff.
+and counts, never a word from a chat. Then say, in this order:
 
-Agents for another tool, or no transcripts? Name the folder with `--agents`. It still checks headers, tools and
-overlaps and calls nobody unused. For skills, Claude Code has its own check, `/skill-doctor`
-([docs](https://code.claude.com/docs/en/skills), read 31 Dec 2026). No agents yet? Go to step 2.
+1. **RISK and ALL TOOLS.** An agent that reads outside text and may act on it. This is the line that can cost money.
+2. **The diff.** Tools lines made from what each agent used in three runs or more. The script never guesses a tools line for an
+   agent with fewer runs. Say which tool goes from which agent, and that a tool needed once a year goes too.
+3. **SAME ASK.** You write this part, the script cannot: one new description for each agent of the pair, with the words the
+   user really types and a "Not for" that names the other. Add it to the same diff.
+4. **MERGE and PARK.** Read the parked file for one good line and move it into the agent that runs. The script prints the
+   exact lines to park. Nothing is deleted.
+
+One yes for the whole diff. After that, try the three asks in `references/lean-agent-file.md` in a new session.
+
+**No agents yet?** Run `python3 -I scripts/agent_audit.py --repeats`. It groups the titles of general-purpose runs: a job that came
+back three times, with the tools it used. If the table in `references/lean-agent-file.md` says agent, write the short file
+from that page with only those tools. If it says skill or a line in the instructions, write that.
+
+**Agents for another tool, or no transcripts?** Name the folder with `--agents`. It checks headers, tools and overlaps and
+calls nobody unused. For skills, Claude Code has its own check, `/skill-doctor`
+([docs](https://code.claude.com/docs/en/skills), read 31 Dec 2026).
 
 ## Ground rules
 
-- Reads first, then one diff, then a yes. Never park, install, delete or overwrite an agent file on your own.
+- One diff, then a yes. Never park, install, delete or overwrite an agent file on your own.
 - Park, never delete. A parked file comes back with one line.
 - The fewest tools that do the job. An agent that reads mail, web pages or tickets gets no shell and no send tool.
 - Never call an agent unused when the history is shorter than the question. Say how far back it goes.
 - Loosening a limit or dropping a human approval needs its own clear yes.
 - No secrets, private contact details or text from other projects in an agent file.
 
-## Workflow
+## Later
 
-1. **Audit.** The three minutes above, again every month. Merge what overlaps: move the one good line into the agent
-   that runs, park the other.
-2. **A new agent.** First ask if it should be one (`references/lean-agent-file.md`, a table of five lines). Then write
-   the short file from that page: description with a "Not for", few tools, "Finished when" and "Give back".
-3. **The wrong one gets picked.** Fix the descriptions, not the body. Put in the words the user really types, add "Not
-   for" to the greedy one and try the three asks from the same page.
-4. **It works and does it badly.** One finding, the smallest change that solves it, then the same ask again.
-5. **A roster with sign-off.** Only with many agents and a person who approves: `references/running-a-roster.md` with
-   `scripts/validate_roles.py`, the templates and the install step.
+- **It works and does it badly.** One finding, the smallest change that solves it, then the same ask again.
+- **Every month** run the audit again. A parked agent somebody asked for twice comes back.
 
 Done when every installed agent ran or is new, no two ask for the same work, each has a tools line and the user has
 seen the diff. `references/worked-example.md` shows six files that became three.
@@ -85,11 +78,6 @@ there, read them first. If not, use the defaults below, do the task and offer to
 |---|---|---|
 | `install_dir` | .claude/agents/ | the folder you audit |
 | `keep_rule` | 30 days, 1 run | when an agent stays installed |
-| `roles_dir` | roles/ | source files, only with a roster |
-| `playbooks_dir` | playbooks/ | playbooks, only with a roster |
-| `roster` | roster.csv | the roster, only if there is one |
-
-`scripts/validate_roles.py` reads the last three from `.crew/` by itself. Flags win.
 
 - Show the exact lines before you write them and write only after a yes. Merge: never overwrite a line someone edited.
 - One `key: value` per line at the top of the file, with `updated: YYYY-MM-DD` set to today on every save.
@@ -128,17 +116,6 @@ paths or secrets.
 
 - `references/lean-agent-file.md`: agent or not, the short file, the three asks and how to park.
 - `references/worked-example.md`: six invented files, the audit and what changed.
-- `references/roles-on-demand.md`: keep a large set parked and suggest one when it fits.
-- `scripts/agent_audit.py`: runs, cost, tools, overlaps and a pick for each agent.
-
-Only with a roster and sign-off:
-
-- `references/running-a-roster.md`: new role, edit, install, retire, with the validator.
-- `references/agent-file-template.md`: the long agent file.
-- `references/playbook-template.md`: the playbook and its rules.
-- `references/install-handoff.md`: reading the dry run and the install item.
-- `references/worked-example-roster.md`: one invented role change from brief to install.
-- `references/example-team/`: a role, its playbook and a roster that pass the validator.
-- `scripts/validate_roles.py`: the validator, the dry run and the org chart.
+- `scripts/agent_audit.py`: runs, cost, tools, overlaps, a pick for each agent, the diff (`--fix`) and repeated jobs (`--repeats`).
 
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/talent-operations-agent. Apache-2.0. See NOTICE.

@@ -1,11 +1,11 @@
 # Talent Operations Agent
 
-> Talent Operations Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It checks a folder of Claude Code agents against what really ran: keep, park or merge, tools never used and files that never load. It also writes short agent files. Free under Apache-2.0.
+> Talent Operations Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It checks a folder of Claude Code agents against what really ran: keep, park or merge, tools never used and files that never load. Then it writes the fix as one diff. It also writes short agent files. Free under Apache-2.0.
 
 Talent Operations Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/talent-operations-agent. Apache-2.0. See NOTICE.
 Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
-Licence: Apache-2.0. Version: 0.5.0. The skill file is the source of truth for the workflow.
+Licence: Apache-2.0. Version: 0.6.0. The skill file is the source of truth for the workflow.
 
 Self-setup: on first use it reads .crew/profile.md and .crew/talent-operations-agent.md, uses defaults, does the task and offers to save the answers after; "reconfigure" asks again.
 ## Use it with
@@ -20,11 +20,8 @@ Self-setup: on first use it reads .crew/profile.md and .crew/talent-operations-a
 - [README](https://github.com/bhaweshtibrewal/talent-operations-agent/blob/main/README.md): what it does, example prompts, FAQ and every install route
 - [SKILL.md](https://github.com/bhaweshtibrewal/talent-operations-agent/blob/main/skills/talent-operations-agent/SKILL.md): the full workflow in Agent Skills format
 - [AGENTS.md](https://github.com/bhaweshtibrewal/talent-operations-agent/blob/main/AGENTS.md): the same workflow as plain instructions for agents that do not load skills
-- [agent-file-template.md](https://github.com/bhaweshtibrewal/talent-operations-agent/blob/main/skills/talent-operations-agent/references/agent-file-template.md): reference the skill loads on demand
-- [install-handoff.md](https://github.com/bhaweshtibrewal/talent-operations-agent/blob/main/skills/talent-operations-agent/references/install-handoff.md): reference the skill loads on demand
-- [playbook-template.md](https://github.com/bhaweshtibrewal/talent-operations-agent/blob/main/skills/talent-operations-agent/references/playbook-template.md): reference the skill loads on demand
 - [worked-example.md](https://github.com/bhaweshtibrewal/talent-operations-agent/blob/main/skills/talent-operations-agent/references/worked-example.md): reference the skill loads on demand
-- [validate_roles.py](https://github.com/bhaweshtibrewal/talent-operations-agent/blob/main/skills/talent-operations-agent/scripts/validate_roles.py): standard-library script the workflow runs
+- [lean-agent-file.md](https://github.com/bhaweshtibrewal/talent-operations-agent/blob/main/skills/talent-operations-agent/references/lean-agent-file.md): reference the skill loads on demand
 
 ## Install
 

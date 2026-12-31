@@ -93,3 +93,74 @@ def test_broken_lines_are_counted_and_nothing_private_is_printed():
 
 def test_same_name_twice():
     assert "TWO FILES a: 2 files" in run({**ONE, "b.md": ONE["a.md"]}, [call("a", "2026-03-20")])[1]
+
+
+def folder(tmp, header, tools, runs=3, title="Check"):
+    """One agent file and `runs` runs of it, each with these tools."""
+    agents, logs = pathlib.Path(tmp, "agents"), pathlib.Path(tmp, "logs", "p", "s", "subagents")
+    agents.mkdir()
+    logs.mkdir(parents=True)
+    (agents / "a.md").write_text(header, encoding="utf-8")
+    for i in range(runs):
+        (logs / f"r{i}.meta.json").write_text(json.dumps({"agentType": "a" if header else "general-purpose", "description": f"{title} {i} billing"}), encoding="utf-8")
+        blocks = [{"type": "tool_use", "id": f"x{i}{t}", "name": t, "input": {}} for t in tools]
+        (logs / f"r{i}.jsonl").write_text(json.dumps({"timestamp": "2026-03-20T10:00:00Z", "message": {"content": blocks}}) + "\n", encoding="utf-8")
+    (logs.parent.parent / "main.jsonl").write_text("\n".join(call("a", "2026-03-20", f"m{i}") for i in range(runs)) + "\n", encoding="utf-8")
+
+
+def fix(header, tools, runs=3, more=()):
+    """(what was said, the agent file after the diff was applied or None, the diff)."""
+    import shutil, subprocess
+    old = os.getcwd()
+    with tempfile.TemporaryDirectory() as tmp:
+        folder(tmp, header, tools, runs)
+        os.chdir(tmp)
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                assert audit.main(["--agents", "agents", "--transcripts", "logs", "--today", "2026-03-31", "--ignore-age", "--fix", "f.diff", *more]) == 0
+            diff = pathlib.Path("f.diff").read_text(encoding="utf-8") if os.path.exists("f.diff") else None
+            assert pathlib.Path("agents/a.md").read_text(encoding="utf-8") == header, "the script itself changed an agent"
+            if diff and shutil.which("patch"):
+                subprocess.run(["patch", "-p0", "-i", "f.diff"], check=True, capture_output=True)
+            return out.getvalue(), pathlib.Path("agents/a.md").read_text(encoding="utf-8"), diff
+        finally:
+            os.chdir(old)
+
+
+def test_fix_writes_the_tools_line_from_what_ran():
+    said, after, diff = fix("---\nname: a\ndescription: Checks invoices.\n---\nbody\n", ["Read", "Grep", "SubagentHandback"])
+    assert "+tools: Grep, Read\n" in diff and "patch -p0" in said
+    said, after, diff = fix("---\nname: a\ndescription: x\ntools:\n  - Read\n  - Bash(git log *)\n  - WebFetch\nmodel: haiku\n---\nbody\n", ["Read", "Bash"])
+    assert "+tools: Read, Bash(git log *)\n" in diff and "+model" not in diff and "RISK      a: reads text from outside (WebFetch)" in said
+
+
+def test_fix_touches_nothing_it_cannot_prove():
+    head = "---\nname: a\ndescription: Checks invoices.\ntools: Read, Grep\n---\nbody\n"
+    assert fix(head, ["Read"], runs=2)[2] is None  # two runs prove nothing
+    assert fix(head, ["Read", "Grep"])[2] is None
+    said, _, diff = fix(head, ["Write"])  # what ran does not fit the file: say it, change nothing
+    assert diff is None and "No tools line to change" in said
+
+
+def test_fix_never_writes_over_a_file():
+    with tempfile.TemporaryDirectory() as tmp:
+        p = pathlib.Path(tmp, "f.diff")
+        p.write_text("mine", encoding="utf-8")
+        code, _, err = run(ONE, [], "--fix", str(p))
+        assert code == 2 and "exists" in err and p.read_text(encoding="utf-8") == "mine"
+
+
+def test_repeats_need_no_agent_file():
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        assert audit.main(["--repeats", "--transcripts", str(ROOT / "examples/solo/transcripts"), "--today", "2026-03-31"]) == 0
+    text = out.getvalue()
+    assert "REPEAT    reconcile (invoices): 4 runs. Tools: Read in 4, Bash in 3, Grep in 1" in text and "quote" not in text
+    with tempfile.TemporaryDirectory() as tmp:
+        with contextlib.redirect_stderr(io.StringIO()):
+            try:
+                audit.main(["--repeats", "--transcripts", tmp])
+                assert False
+            except SystemExit as stop:
+                assert stop.code == 2

@@ -2,6 +2,13 @@
 
 All notable changes to Talent operations are listed here. Versions follow semantic versioning.
 
+## v0.6.0
+
+- New: `agent_audit.py --fix` writes one diff with a tools line made from the tools each agent used in three runs or more, and prints the exact lines to park the rest. It changes no agent file and never writes over a file.
+- New: a RISK line for an agent that reads mail or web pages and may also run commands, write or send.
+- New: `agent_audit.py --repeats` needs no agent file. It shows the jobs you hand to a general agent again and again, with the tools they used.
+- Removed: the roster half (validator, sign-off, org chart, long templates and the example team). It served a big organisation and contradicted the short agent file. It stays in v0.5.0. If you use `validate_roles.py`, stay on that version. Know that it says "0 roles, 0 errors" for a folder with no role files.
+
 ## v0.5.0
 
 - New: `agent_audit.py` checks any folder of Claude Code agents against what really ran: the cost of each description, runs, tools never used, files that never load, two agents for one job and a keep, park or merge pick. It needs no roster and prints no word of a transcript.

@@ -4,18 +4,23 @@
 Usage:
     python3 -I agent_audit.py                                  # .claude/agents and ~/.claude/agents
     python3 -I agent_audit.py --agents DIR [--agents DIR2] [--transcripts DIR] [--days 30] [--ignore-age]
+    python3 -I agent_audit.py --fix changes.diff               # also writes the tools lines as one diff, changes no agent
+    python3 -I agent_audit.py --repeats                        # jobs you hand to a general agent again and again
 
 For each agent: what its description costs in every session, how often it ran, tools it may use and never used, a file
-that Claude Code skips, two agents that ask for the same work and one pick: KEEP, PARK, MERGE, NEW or FIX.
+that Claude Code skips, an agent that reads outside text and may act on it, two agents that ask for the same work and one
+pick: KEEP, PARK, MERGE, NEW or FIX. --repeats needs no agent file: it groups the short titles of your general-purpose runs.
 
 Runs come from the session transcripts on this machine (default ~/.claude/projects). Claude Code deletes them after 30
 days unless cleanupPeriodDays says otherwise, so the script prints how far back they go and never calls an agent unused
-when it has no history. It prints names and counts, never a word of a prompt or a transcript. No network, nothing is
-written, moved or deleted. Exit code 0 when it ran, 2 when it found nothing to read.
+when it has no history. It prints names and counts, never a word of a prompt; --repeats prints single words from titles.
+It does not see how good an agent's work is, runs on another machine or a tool an agent needs once a year. No network. No
+agent file is changed, moved or deleted; --fix writes one new diff file. Exit code 0 when it ran, 2 when it found nothing.
 """
 import argparse
 import collections
 import datetime as dt
+import difflib
 import json
 import os
 import pathlib
@@ -23,6 +28,11 @@ import re
 import sys
 
 TOOL = "agent_audit"
+ENOUGH_RUNS = 3  # below this many runs a tool that was not used says nothing (a rule of thumb)
+OUTSIDE = re.compile(r"^(WebFetch|WebSearch)$|^mcp__.*(mail|slack|teams|chrome|browser|playwright|fetch|scrape|intercom|zendesk|telegram|whatsapp)", re.I)
+ACTS = re.compile(r"^(Bash|PowerShell|Write|Edit|NotebookEdit)$|^mcp__.*(send|create|update|delete|post|write|execute|deploy|merge|forward|trash)", re.I)
+HARNESS = {"SubagentHandback", "StructuredOutput"}  # handed out by the program itself, never written in a tools line
+GENERAL = {"general-purpose", "claude", "fork"}
 WARN_TOKENS = 15000  # Claude Code warns at start when all descriptions together pass this
 SMALL = set("""a about after all an and any are as at be before by can do does each for from has have how if in into is it its
 no not of on one only or other out so than that the their them then these they this to under up use used user when where which
@@ -77,7 +87,7 @@ def read_agents(folders):
                 broken.append((path.name, "no description, so Claude Code skips it"))
             else:
                 agents.append(dict(name=head["name"], desc=head["description"], tools=tool_names(head["tools"]) if head.get("tools") else None,
-                                   file=path.name, folder=str(folder), changed=age))
+                                   file=path.name, path=path, folder=str(folder), changed=age))
     return agents, broken
 
 
@@ -91,11 +101,13 @@ def day_of(stamp):
 def read_runs(root, start, today):
     """(runs by agent, tools used by agent, runs whose tools were seen, oldest day in the transcripts, unreadable lines)."""
     runs, used, seen_runs, oldest, odd, ids = collections.Counter(), collections.defaultdict(set), collections.Counter(), None, 0, set()
+    general = []  # (title words, tools) of each run of a general agent
     for path in sorted(pathlib.Path(root).rglob("*.jsonl")):
-        kind = None
+        kind, title, mine = None, "", set()
         if path.parent.name == "subagents":
             try:
-                kind = json.loads(path.with_suffix(".meta.json").read_text(encoding="utf-8")).get("agentType")
+                meta = json.loads(path.with_suffix(".meta.json").read_text(encoding="utf-8"))
+                kind, title = meta.get("agentType"), str(meta.get("description") or "")
             except (OSError, ValueError, AttributeError):
                 kind = None
         inside = False
@@ -126,7 +138,9 @@ def read_runs(root, start, today):
                             continue
                         name, given = str(block.get("name")), block.get("input")
                         if kind:
-                            used[kind].add(name)
+                            if name not in HARNESS:
+                                used[kind].add(name)
+                                mine.add(name)
                             inside = True
                         if name in ("Agent", "Task") and isinstance(given, dict) and given.get("subagent_type"):
                             if block.get("id") not in ids:
@@ -136,7 +150,40 @@ def read_runs(root, start, today):
             odd += 1
         if kind and inside:
             seen_runs[kind] += 1
-    return runs, used, seen_runs, oldest, odd
+            if kind in GENERAL:
+                general.append((title, mine))
+    return runs, used, seen_runs, oldest, odd, general
+
+
+def repeats(general):
+    """Jobs handed out again and again: runs whose titles start with the same word, three at least."""
+    groups = collections.defaultdict(list)
+    for title, tools in general:
+        words = re.findall(r"[^\W\d_]{3,}", re.sub(r"\[[^\]]*\]", " ", title.lower()))
+        if words:
+            groups[words[0]].append((words[1:], tools))
+    out = []
+    for first, found in groups.items():
+        if len(found) >= ENOUGH_RUNS:
+            others = collections.Counter(w for words, _ in found for w in set(words) if w not in SMALL)
+            tools = collections.Counter(t for _, ts in found for t in ts)
+            out.append((len(found), first, [w for w, n in others.most_common(3) if n > 1], tools))
+    return sorted(out, key=lambda g: (-g[0], g[1]))
+
+
+def with_tools(text, keep, used):
+    """The file with a tools line of `used` (when it had none) or without the tools never used. Limits like Bash(git *) stay."""
+    lines = text.splitlines(keepends=True)
+    end = next(i for i, l in enumerate(lines) if i and l.strip() == "---")
+    at = next((i for i in range(1, end) if re.match(r"tools:", lines[i])), None)
+    if at is None:
+        return "".join(lines[:end] + ["tools: " + ", ".join(sorted(used)) + "\n"] + lines[end:])
+    stop = at + 1
+    while stop < end and re.match(r"\s+\S|- ", lines[stop]):
+        stop += 1
+    block = "".join(lines[at:stop])[len("tools:"):]
+    names = re.findall(r"[A-Za-z_][\w-]*(?:\([^)]*\))?", block)
+    return "".join(lines[:at] + ["tools: " + ", ".join(n for n in names if n.split("(")[0] in keep) + "\n"] + lines[stop:])
 
 
 def key_words(text):
@@ -168,7 +215,11 @@ def main(argv=None):
     ap.add_argument("--days", type=int, default=30, help="how far back to count runs (default 30)")
     ap.add_argument("--today", type=dt.date.fromisoformat, default=None, help="a date like 2026-12-31")
     ap.add_argument("--ignore-age", action="store_true", help="judge files that changed inside the window too (after a fresh clone)")
+    ap.add_argument("--fix", metavar="NEW.diff", help="write the tools lines as one diff to this new file")
+    ap.add_argument("--repeats", action="store_true", help="show the jobs you hand to a general agent again and again")
     args = ap.parse_args(argv)
+    if args.fix and os.path.exists(args.fix):
+        fail(f"{args.fix} exists. Name a new file; this script never writes over one")
     if args.days < 1:
         fail("--days must be 1 or more")
     today = args.today or dt.date.today()
@@ -177,13 +228,15 @@ def main(argv=None):
     folders = [f for f in wanted if os.path.isdir(f)]
     if args.agents and len(folders) < len(wanted):
         fail(f"no folder at {next(f for f in wanted if f not in folders)}")
+    if args.repeats:
+        return show_repeats(args.transcripts, start, today)
     if not folders:
         fail("no .claude/agents here and no ~/.claude/agents. Name a folder with --agents")
     agents, broken = read_agents(folders)
     if not agents and not broken:
         fail(f"no .md files in {', '.join(folders)}")
     has_history = os.path.isdir(args.transcripts)
-    runs, used, seen_runs, oldest, odd = read_runs(args.transcripts, start, today) if has_history else ({}, {}, {}, None, 0)
+    runs, used, seen_runs, oldest, odd, _ = read_runs(args.transcripts, start, today) if has_history else ({}, {}, {}, None, 0, [])
     known = oldest is not None
     full = known and oldest <= start
     cost = {id(a): max(1, round(len(a["desc"]) / 4)) for a in agents}
@@ -215,13 +268,25 @@ def main(argv=None):
         if pick == "NEW":
             what += f", but the file changed on {a['changed']}: too young to judge"
         print(f"{pick:<9} {name}: {what if known else 'no history to judge by'}, about {cost[id(a)]} tokens a session")
+    leaving = {id(a) for a in groups["PARK"] + groups["MERGE"]}
+    diff = []
     for a in agents:
         name = a["name"]
+        if id(a) not in leaving and seen_runs.get(name, 0) >= ENOUGH_RUNS and used.get(name):
+            if a["tools"] is None or (set(a["tools"]) - used[name] and set(a["tools"]) & used[name]):
+                old = a["path"].read_text(encoding="utf-8")
+                new = with_tools(old, used[name], used[name])
+                where = os.path.relpath(a["path"]).replace(os.sep, "/")
+                diff += difflib.unified_diff(old.splitlines(True), new.splitlines(True), where, where)
+        outside = [t for t in a["tools"] or () if OUTSIDE.search(t)]
+        acts = [t for t in a["tools"] or () if ACTS.search(t)]
+        if outside and acts:
+            print(f"RISK      {name}: reads text from outside ({', '.join(outside)}) and may act on it ({', '.join(acts)}). A page or mail can carry an order. Take one side out")
         if a["tools"] is None:
             seen = sorted(used.get(name, ()))
-            hint = f" It used only: {', '.join(seen)}" if seen and seen_runs.get(name, 0) >= 3 else ""
+            hint = f" It used only: {', '.join(seen)}" if seen and seen_runs.get(name, 0) >= ENOUGH_RUNS else ""
             print(f"ALL TOOLS {name}: no tools line, so it may use every tool you have.{hint}")
-        elif seen_runs.get(name, 0) >= 3:
+        elif seen_runs.get(name, 0) >= ENOUGH_RUNS:
             idle = [t for t in a["tools"] if t not in used[name]]
             if idle:
                 print(f"IDLE TOOL {name}: never used {', '.join(idle)} in {seen_runs[name]} runs. Take them out")
@@ -237,6 +302,47 @@ def main(argv=None):
         print(f"{len(groups['KEEP'])} ran, {len(idle)} did not. Parking those saves about {sum(cost[id(a)] for a in idle):,} tokens in every session")
     if odd:
         print(f"NOT READ  {odd} transcript lines or files. The run counts may be too low")
+    if args.fix:
+        write_fix(args.fix, diff, groups)
+    return 0
+
+
+def write_fix(path, diff, groups):
+    if diff:
+        try:
+            with open(path, "x", encoding="utf-8", newline="") as fh:
+                fh.writelines(diff)
+        except OSError as err:
+            fail(f"cannot write {path}: {err.strerror}")
+        far = any(l.startswith(("--- ..", "--- /")) for l in diff)
+        how = "some files lie outside this folder, so make those edits one by one" if far else f"from this folder: patch -p0 < {path}"
+        print(f"\nWrote {path}: {sum(l.startswith('--- ') for l in diff)} file(s). Read it first, then {how}")
+    else:
+        print(f"\nNo tools line to change, so {path} was not written")
+    for a in groups["PARK"] + groups["MERGE"]:
+        home = a["path"].parent
+        root = home if home.name != "agents" else home.parent / "agents-parked"
+        root = root if root != home else home.parent / (home.name + "-parked")
+        q = lambda p: "'" + os.path.relpath(p).replace(os.sep, "/").replace("'", "'\\''") + "'"
+        print(f"To park {a['name']}: mkdir -p {q(root)} && mv {q(a['path'])} {q(root)}/")
+
+
+def show_repeats(folder, start, today):
+    if not os.path.isdir(folder):
+        fail(f"no transcripts at {folder}. Name the folder with --transcripts")
+    _, _, _, oldest, odd, general = read_runs(folder, start, today)
+    if oldest is None:
+        fail(f"nothing readable in {folder}")
+    print(f"{len(general)} runs of a general agent since {max(oldest, start)}")
+    found = repeats(general)
+    for n, first, others, tools in found:
+        print(f"REPEAT    {first}{' (' + ', '.join(others) + ')' if others else ''}: {n} runs. Tools: " + ", ".join(f"{t} in {c}" for t, c in tools.most_common(8)))
+    if not found:
+        print(f"No job came back {ENOUGH_RUNS} times, so nothing here needs its own agent")
+    else:
+        print("A job that comes back may earn its own file with only these tools. The table in references/lean-agent-file.md decides")
+    if odd:
+        print(f"NOT READ  {odd} transcript lines or files. The counts may be too low")
     return 0
 
 

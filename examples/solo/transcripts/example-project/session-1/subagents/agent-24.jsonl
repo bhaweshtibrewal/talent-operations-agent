@@ -1,0 +1,1 @@
+{"timestamp": "2026-03-14T10:00:00Z", "message": {"content": [{"type": "tool_use", "id": "g240", "name": "Read", "input": {}}, {"type": "tool_use", "id": "g241", "name": "Bash", "input": {}}]}}

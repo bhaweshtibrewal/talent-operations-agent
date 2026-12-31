@@ -15,26 +15,24 @@ files and prepare changes. A person parks, installs or removes.
 ## Files in this repo
 
 - `skills/talent-operations-agent/SKILL.md`: the full workflow (the source of truth).
-- `skills/talent-operations-agent/references/`: the short agent file, a worked example and, for a roster with sign-off,
-  the long templates, the install step and an example team.
-- `skills/talent-operations-agent/scripts/agent_audit.py` and `validate_roles.py`: standard-library helpers (run with
-  `python3 -I`).
+- `skills/talent-operations-agent/references/`: the short agent file with its tests and a worked example.
+- `skills/talent-operations-agent/scripts/agent_audit.py`: the audit, the diff and the repeated jobs (run with `python3 -I`).
 
 ## Workflow
 
-1. Run `agent_audit.py`. It checks `.claude/agents` and `~/.claude/agents` against the transcripts on this machine. Use
-   `--agents DIR` for another folder.
-2. Report agents with every tool, two for one job, files that never load and what to park. Offer one diff.
-3. For a new agent use `references/lean-agent-file.md`: is it an agent at all, then the short file.
-4. Fix a wrong pick in the description. Try three asks.
-5. Park, never delete, after a yes.
-6. With a roster and sign-off follow `references/running-a-roster.md` and run `validate_roles.py` after each change.
+1. Run `agent_audit.py --fix agents.diff`. It checks `.claude/agents` and `~/.claude/agents` against the transcripts on this
+   machine. Use `--agents DIR` for another folder.
+2. Report agents that read outside text and may act, then the diff, two agents for one job and what to park.
+3. Write new descriptions with a "Not for" for each overlapping pair and add them to the diff. One yes for all of it.
+4. No agents yet: `agent_audit.py --repeats` shows the jobs handed to a general agent again and again.
+5. A new agent: `references/lean-agent-file.md` says if it should be one, then the short file and three asks to try it.
+6. Park, never delete, after a yes.
 
 ## Self-setup
 
 Read `.crew/profile.md` and `.crew/talent-operations-agent.md` before working. If they are missing, detect what you can from the
 project, then use the defaults, do the task and offer to save the answers after (at most 5 questions, "skip" always allowed). Keys this
-role keeps: `roles_dir`, `playbooks_dir`, `roster`, `install_dir`, `keep_rule`. Show the diff and write only after the user agrees; merge, never overwrite hand edits; no
+role keeps: `install_dir`, `keep_rule`. Show the diff and write only after the user agrees; merge, never overwrite hand edits; no
 secrets (environment variable names only). "reconfigure" asks again. In a chat app, print the answers as one block
 to save.
 

@@ -11,29 +11,40 @@
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
-<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.5.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/talent-operations-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.6.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/talent-operations-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of agent_audit.py on an invented folder: three agents ran, one is parked, one is merged into another, two may use every tool and one file never loads." width="100%"></picture></p>
 
 </div>
 
-**Talent Operations Agent** is a free, open-source AI agent skill. It checks a folder of Claude Code agents against what really ran, names the ones to keep, park or merge, cuts tools they never use and writes short agent files that get picked at the right moment. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
+**Talent Operations Agent** is a free, open-source AI agent skill. It checks a folder of Claude Code agents against what really ran, names the ones to keep, park or merge and writes one diff that cuts the tools they never use. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
 ## What it does
 
-<h3>Point it at any agents folder</h3>
+<h3>Point it at any agents folder and get the fix</h3>
 
-A chat can read your agent files. It cannot tell you that one never ran, that another has a shell it never used or that
-two want the same work. A small script counts the runs in the transcripts on your own machine and gives each agent one
-pick. It prints names and counts, never a word of a chat. The picture above is a real run on the invented folder in
-`examples/solo/`.
+A chat can read your agent files. It cannot tell you that one never ran or that another has a shell it never used. A small
+script counts the runs in the transcripts on your own machine and writes one diff. From the invented folder in
+`examples/solo/`, shortened:
 
-<h3>An agent file in thirty lines</h3>
+```text
+$ python3 -I agent_audit.py --agents agents --transcripts transcripts --fix agents.diff
+KEEP      code-reviewer: ran 11 times, about 29 tokens a session
+PARK      seo-writer: ran 0 times, about 73 tokens a session
+RISK      release-notes: reads text from outside (WebFetch) and may act on it (Write). [...]
+ALL TOOLS support-reply: no tools line, so it may use every tool you have. It used only: Grep, Read
 
-The short template has the four lines that decide if an agent works: a description with a "Not for", few tools, when it
-is finished and what it gives back.
+Wrote agents.diff: 2 file(s). Read it first, then from this folder: patch -p0 < agents.diff
+```
+
+It prints names and counts, never a word of a chat. It changes no agent file by itself. It does not see how good the work
+of an agent is, runs on another machine or a tool you need once a year.
+
+<h3>No agents yet? See the job that deserves one</h3>
+
+`--repeats` finds the jobs you hand to a general agent again and again, with the tools they used. The short template then
+makes one file: a description with a "Not for", few tools, when it is finished and what it gives back.
 
 **What it won't do:** deciding which roles exist (use the [Head of People Agent](https://github.com/bhaweshtibrewal/head-of-people-agent)), reviewing how an agent performs (use the [AI Performance Coach Agent](https://github.com/bhaweshtibrewal/ai-performance-coach-agent)) or routing work (use the [Agent Fleet Dispatcher Agent](https://github.com/bhaweshtibrewal/agent-fleet-dispatcher-agent)).
 
@@ -41,27 +52,24 @@ is finished and what it gives back.
 <summary><b>Everything it does, in full</b></summary>
 
 1. **The audit.** Runs, description cost, unused tools, files that never load, overlaps and a pick for each agent.
-2. **A new agent.** Agent, skill, hook or saved prompt, then a short file ready to copy.
-3. **Wrong picks.** The description fixed and tried with three asks.
-4. **Parking.** One line to move an agent out and one to bring it back. Nothing is deleted.
-5. **With a roster.** A validator for agent files, playbooks and the roster, a dry run before an install and an org
-   chart.
-
-Both worked examples are in `references/`.
+2. **The diff.** A tools line made from the tools an agent used in three runs or more, and the exact lines to park the rest.
+3. **Risk.** Agents that read mail or web pages and may also run commands, write or send.
+4. **A new agent.** Agent, skill, hook or saved prompt, then a short file ready to copy.
+5. **Wrong picks.** The description fixed and tried with three asks.
 
 </details>
 
 <details>
 <summary><b>Repeat the runs on this page</b></summary>
 
-The terminal at the top is a captured run of the files in this repo. Nothing in it was edited, long lines are only
-wrapped. To repeat it:
+The run above is shortened. To repeat it in full:
 
 ```bash
 git clone https://github.com/bhaweshtibrewal/talent-operations-agent
 cd talent-operations-agent/examples
 cd solo
-python3 -I ../../skills/talent-operations-agent/scripts/agent_audit.py --agents agents --transcripts transcripts --today 2026-03-31 --ignore-age
+python3 -I ../../skills/talent-operations-agent/scripts/agent_audit.py --agents agents --transcripts transcripts --today 2026-03-31 --ignore-age --fix /tmp/agents.diff
+python3 -I ../../skills/talent-operations-agent/scripts/agent_audit.py --repeats --transcripts transcripts --today 2026-03-31
 ```
 
 </details>
@@ -103,17 +111,17 @@ name of an environment variable) and never overwrites a line you edited.
 
 ## How it works
 
-1. The skill is one folder: `skills/talent-operations-agent/SKILL.md` plus 8 reference files and one script that load only when a step needs them.
+1. The skill is one folder: `skills/talent-operations-agent/SKILL.md` plus 2 reference files and one script that load only when a step needs them.
 2. The agent loads it when a request matches the skill's description, or when it is asked for by name.
 3. It follows the written workflow step by step and asks only for what is missing.
-4. The skill is Markdown plus `scripts/agent_audit.py` and `scripts/validate_roles.py`, Python with the standard library only. It uses no network, no background
+4. The skill is Markdown plus `scripts/agent_audit.py`, Python with the standard library only. It uses no network, no background
    process and no account.
 
 ## Rules it follows
 
 From `SKILL.md`, word for word:
 
-- Reads first, then one diff, then a yes. Never park, install, delete or overwrite an agent file on your own.
+- One diff, then a yes. Never park, install, delete or overwrite an agent file on your own.
 - Park, never delete. A parked file comes back with one line.
 - The fewest tools that do the job. An agent that reads mail, web pages or tickets gets no shell and no send tool.
 - Never call an agent unused when the history is shorter than the question. Say how far back it goes.
@@ -134,17 +142,17 @@ The skill loads when a request looks like one of these:
 - "Write an agent file for release notes."
 - "This agent can do too much. Cut its tools."
 - "Retire the old summary agent."
-- "Validate all our agent files and the roster."
+- "I keep asking for the same thing. Should it be an agent?"
 - "Prepare the install step for today's role changes."
 
 ## Example prompts
 
 ```text
 Which of my agents do I really use and which have too many rights?
-Here is the agreed charter for a release notes agent. Write its agent file, playbook and roster row.
+Write a short agent file for release notes, with the fewest tools that do the job.
 Apply this agreed edit to the support agent: it must escalate refund requests instead of answering them.
 Prepare the install item for the three role changes we approved today.
-Validate team/agents against team/roster.csv and dry-run the install into .claude/agents.
+Which of my agents may read mail or web pages and also run commands? Write the diff that stops it.
 ```
 
 </details>
@@ -268,10 +276,9 @@ Installer commands change between versions. If one fails, check it against your 
 
 ```text
 skills/talent-operations-agent/SKILL.md          the workflow (Agent Skills format)
-skills/talent-operations-agent/scripts/agent_audit.py   which agents run, what they cost and may touch
 examples/                         invented input files for the runs on this page
-skills/talent-operations-agent/references/playbooks, templates, checklists and an example team
-skills/talent-operations-agent/scripts/validate_roles.py  the validator and dry run
+skills/talent-operations-agent/references/       the short agent file and a worked example
+skills/talent-operations-agent/scripts/agent_audit.py   the audit, the diff and the repeated jobs
 tests/                            offline tests: python3 -I tests/run_all.py
 AGENTS.md                         the same workflow for other agents
 tools/check_repo.py               lint: leaks, ids, contact details, house style
