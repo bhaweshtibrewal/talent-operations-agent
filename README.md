@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Talent Operations Agent: Turn agreed role changes into validated agent files. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Talent Operations Agent: See which of your AI agents really run and what the others may touch. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Talent Operations Agent: AI agent role builder
@@ -15,6 +15,7 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of agent_audit.py: three agents that ran, two that never did, one that reads outside text and may write and two that may use every tool." width="100%"></picture></p>
 
 </div>
 
@@ -22,7 +23,31 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
-**What it won't do:** deciding which roles exist (use the [Head of People Agent](https://github.com/bhaweshtibrewal/head-of-people-agent)), reviewing how an agent performs (use the [AI Performance Coach Agent](https://github.com/bhaweshtibrewal/ai-performance-coach-agent)) or routing work (use the [Agent Fleet Dispatcher Agent](https://github.com/bhaweshtibrewal/agent-fleet-dispatcher-agent)).
+<h3>Only the tools a job used</h3>
+
+<img align="right" src="assets/row-1.svg" alt="Only the tools a job used: quoted from the worked example" width="470">
+
+It reads what each agent really used and writes the shorter tools line for you to accept.
+
+<br clear="all">
+
+<h3>The job that deserves its own agent</h3>
+
+<img align="right" src="assets/row-2.svg" alt="The job that deserves its own agent: a captured run" width="470">
+
+It counts the jobs you hand to a general agent again and again.
+
+<br clear="all">
+
+<h3>Two agents that want the same work</h3>
+
+<img align="right" src="assets/row-3.svg" alt="Two agents that want the same work: quoted from the worked example" width="470">
+
+It says which one ran. You keep the good line of the other one and park the file.
+
+<br clear="all">
+
+**What it won't do:** deciding which roles a company needs (use the [Head of People Agent](https://github.com/bhaweshtibrewal/head-of-people-agent)), reviewing how well an agent performs (use the [AI Performance Coach Agent](https://github.com/bhaweshtibrewal/ai-performance-coach-agent)) or routing work (use the [Agent Fleet Dispatcher Agent](https://github.com/bhaweshtibrewal/agent-fleet-dispatcher-agent)).
 
 <details>
 <summary><b>Everything it does, in full</b></summary>
@@ -63,14 +88,14 @@ runs cannot tell (the steps, when it is finished) stands in square brackets for 
 <details>
 <summary><b>Repeat the runs on this page</b></summary>
 
-The run above is shortened. To repeat it in full:
+Every terminal on this page is a captured run of the files in this repo. Nothing in it was edited, long lines are only
+wrapped. To repeat them:
 
 ```bash
 git clone https://github.com/bhaweshtibrewal/talent-operations-agent
-cd talent-operations-agent/examples
-cd solo
-python3 -I ../../skills/talent-operations-agent/scripts/agent_audit.py --agents agents --transcripts transcripts --today 2026-03-31 --ignore-age --fix /tmp/agents.diff
-python3 -I ../../skills/talent-operations-agent/scripts/agent_audit.py --repeats --transcripts transcripts --today 2026-03-31
+cd talent-operations-agent
+python3 -I skills/talent-operations-agent/scripts/agent_audit.py --agents examples/solo/agents --transcripts examples/solo/transcripts --today 2026-03-31 --ignore-age | grep -v SAME
+python3 -I skills/talent-operations-agent/scripts/agent_audit.py --repeats --transcripts examples/solo/transcripts --today 2026-03-31 | head -4
 ```
 
 </details>
