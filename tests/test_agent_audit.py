@@ -164,3 +164,13 @@ def test_repeats_need_no_agent_file():
                 assert False
             except SystemExit as stop:
                 assert stop.code == 2
+
+
+# Independent review of 2026-12-31.
+def test_control_codes_and_hidden_characters_of_an_agent_file_stay_off_the_screen():
+    esc, rlo = "\x1b", "\u202e"
+    files = {f"a{esc}[2J.md": f"---\nname: bil{esc}[31mling{rlo}\ndescription:\tChecks\tinvoices{esc}]0;x\x07.\n---\nbody\n", f"b{esc}c.md": "no header\n",
+             "ok.md": "---\nname: caf\u00e9-\u65e5\u672c\ndescription: Books rooms.\n---\n"}
+    code, out, err = run(files, [call("other", "2026-03-30"), call("other", "2026-01-01", "t2")], "--fix", os.path.join(tempfile.mkdtemp(), "x.diff"))
+    assert code == 0 and esc not in out + err and rlo not in out and "\x07" not in out, repr(out)
+    assert "bil[31mling" in out and "caf\u00e9-\u65e5\u672c" in out and "by hand" in out, out

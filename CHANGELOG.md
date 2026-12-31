@@ -2,6 +2,10 @@
 
 All notable changes to Talent operations are listed here. Versions follow semantic versioning.
 
+## v0.6.1
+
+- Fixed: `agent_audit.py` printed names from an agent file with their terminal codes and hidden characters, for example out of a repo you cloned. They are taken out now, from the names of files too.
+
 ## v0.6.0
 
 - New: `agent_audit.py --fix` writes one diff with a tools line made from the tools each agent used in three runs or more, and prints the exact lines to park the rest. It changes no agent file and never writes over a file.

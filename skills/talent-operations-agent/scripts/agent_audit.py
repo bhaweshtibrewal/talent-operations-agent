@@ -26,6 +26,7 @@ import os
 import pathlib
 import re
 import sys
+import unicodedata
 
 TOOL = "agent_audit"
 ENOUGH_RUNS = 3  # below this many runs a tool that was not used says nothing (a rule of thumb)
@@ -44,9 +45,14 @@ def fail(message):
     raise SystemExit(2)
 
 
+def plain(text):
+    """Without control codes and hidden characters: this text comes from files other people may have written and goes to the screen."""
+    return "".join(c for c in text.replace("\t", " ") if unicodedata.category(c)[0] != "C")
+
+
 def frontmatter(text):
     """The simple keys of a file header: plain, quoted, folded (>- or |) and list values. None when there is no header."""
-    lines = text.lstrip("\ufeff").splitlines()
+    lines = [plain(x) for x in text.splitlines()]
     if not lines or lines[0].strip() != "---":
         return None
     data, key = {}, None
@@ -76,18 +82,18 @@ def read_agents(folders):
                 text = path.read_text(encoding="utf-8")
                 age = dt.date.fromtimestamp(path.stat().st_mtime)
             except (OSError, UnicodeDecodeError):
-                broken.append((path.name, "cannot be read as text"))
+                broken.append((plain(path.name), "cannot be read as text"))
                 continue
             head = frontmatter(text)
             if head is None:
-                broken.append((path.name, "no closed --- header, so it is not loaded as an agent"))
+                broken.append((plain(path.name), "no closed --- header, so it is not loaded as an agent"))
             elif not head.get("name"):
-                broken.append((path.name, "no name, so Claude Code treats it as a note and skips it"))
+                broken.append((plain(path.name), "no name, so Claude Code treats it as a note and skips it"))
             elif not head.get("description"):
-                broken.append((path.name, "no description, so Claude Code skips it"))
+                broken.append((plain(path.name), "no description, so Claude Code skips it"))
             else:
                 agents.append(dict(name=head["name"], desc=head["description"], tools=tool_names(head["tools"]) if head.get("tools") else None,
-                                   file=path.name, path=path, folder=str(folder), changed=age))
+                                   file=plain(path.name), path=path, folder=str(folder), changed=age))
     return agents, broken
 
 
@@ -324,6 +330,9 @@ def write_fix(path, diff, groups):
         root = home if home.name != "agents" else home.parent / "agents-parked"
         root = root if root != home else home.parent / (home.name + "-parked")
         q = lambda p: "'" + os.path.relpath(p).replace(os.sep, "/").replace("'", "'\\''") + "'"
+        if plain(str(a["path"])) != str(a["path"]):
+            print(f"To park {a['name']}: move the file by hand, its name holds hidden characters")
+            continue
         print(f"To park {a['name']}: mkdir -p {q(root)} && mv {q(a['path'])} {q(root)}/")
 
 
