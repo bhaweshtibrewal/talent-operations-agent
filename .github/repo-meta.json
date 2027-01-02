@@ -1,9 +1,8 @@
 {
-  "description": "Talent Operations Agent: a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It checks a folder of Claude Code agents against what really ran: keep, park or merge, tools never used and files that never load. Then it writes the fix as one diff. It also writes short agent files. Apache-2.0.",
+  "description": "Talent Operations Agent: a free, open-source AI agent skill for any AI assistant or agent. It checks a folder of one coding agent's agent files (see Requirements) against what really ran: keep, park or merge, tools never used and files that never load. Then it writes the fix as one diff. It also writes short agent files. Apache-2.0.",
   "homepage": "https://bhaweshtibrewal.com/ai-agents/talent-operations-agent/",
   "topics": [
     "subagents",
-    "claude-code-subagents",
     "subagents",
     "least-privilege",
     "ai-workforce",
@@ -12,16 +11,13 @@
     "agent-files",
     "multi-agent",
     "agent-skills",
-    "claude-skills",
-    "claude-code-skill",
     "open-source",
-    "codex-skills",
-    "chatgpt-skills",
-    "gemini-skills",
-    "cursor-skills",
-    "copilot-skills",
     "ai-agent-skills",
-    "xtarvrse"
+    "xtarvrse",
+    "ai-assistant",
+    "agent-skill",
+    "skill-md",
+    "ai-coding-agent"
   ],
   "social_preview": "assets/social-preview.png"
 }

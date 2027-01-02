@@ -2,15 +2,15 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata below."
 type: software
 title: "Talent Operations Agent"
-abstract: "Talent Operations Agent: AI agent role builder. It turns agreed role changes into validated agent files and playbooks, keeps the roster in step and hands a person one clear install step. Works in Claude Code and any agent that reads AGENTS.md. Free and open source under Apache-2.0."
+abstract: "Talent Operations Agent: AI agent role builder. It turns agreed role changes into validated agent files and playbooks, keeps the roster in step and hands a person one clear install step. Works in any AI assistant or agent that loads Agent Skills or reads AGENTS.md. Free and open source under Apache-2.0."
 authors:
   - given-names: "Bhawesh"
     family-names: "Tibrewal"
 repository-code: "https://github.com/bhaweshtibrewal/talent-operations-agent"
 url: "https://github.com/bhaweshtibrewal/ai-agents"
 license: Apache-2.0
-version: "0.6.3"
-date-released: 2027-01-01
+version: "0.6.4"
+date-released: 2027-01-02
 keywords:
   - "AI agent role builder"
   - "subagent files"
@@ -18,12 +18,7 @@ keywords:
   - "agent roster"
   - "subagent creation"
   - "role validation"
-  - "Claude Code skill for agent teams"
+  - "AI agent skill for agent teams"
   - "AI agent skill"
   - "Agent Skills format"
-  - "Claude skill"
-  - "Claude Code skill"
-  - "ChatGPT skill"
-  - "Gemini skill"
-  - "Codex skill"
   - "AGENTS.md"

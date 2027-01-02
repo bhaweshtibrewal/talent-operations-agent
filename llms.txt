@@ -1,18 +1,18 @@
 # Talent Operations Agent
 
-> Talent Operations Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. See which of your AI agents really run and what the others may touch. A small script checks any .claude/agents folder against what really ran on your machine, then writes one diff with a tools line made from the tools each agent used and the exact lines to park the rest. Changes no agent file by itself: a person applies the diff. Free under Apache-2.0.
+> Talent Operations Agent: an AI agent skill for any AI assistant or agent. See which of your AI agents really run and what the others may touch. A small script checks any .claude/agents folder against what really ran on your machine, then writes one diff with a tools line made from the tools each agent used and the exact lines to park the rest. Changes no agent file by itself: a person applies the diff. Free under Apache-2.0.
 
 Talent Operations Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/talent-operations-agent. Apache-2.0. See NOTICE.
 Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
-Licence: Apache-2.0. Version: 0.6.3. The skill file is the source of truth for the workflow.
+Licence: Apache-2.0. Version: 0.6.4. The skill file is the source of truth for the workflow.
 
 Self-setup: on first use it reads .crew/profile.md and .crew/talent-operations-agent.md, uses defaults, does the task and offers to save the answers after; "reconfigure" asks again.
 ## Use it with
 
-- Claude Code, the Claude apps and the Claude API: load `skills/talent-operations-agent/SKILL.md` (Agent Skills format)
-- ChatGPT (Business, Enterprise, Healthcare and Edu) and the Gemini app: upload the skill folder as a skill
-- Codex, Antigravity, Gemini CLI, Cursor (now Grok Build), GitHub Copilot, Devin Desktop, OpenCode and goose: copy the folder into `.agents/skills/`
+- Any AI assistant or agent that loads the Agent Skills format: load `skills/talent-operations-agent/SKILL.md`
+- A chat assistant that takes skill uploads: upload the skill folder as a skill
+- A coding agent or a local agent: copy the folder into `.agents/skills/`
 - Any other agent: follow `AGENTS.md`
 
 ## Docs
@@ -26,7 +26,7 @@ Self-setup: on first use it reads .crew/profile.md and .crew/talent-operations-a
 ## Install
 
 - Skills installer: `npx skills add bhaweshtibrewal/talent-operations-agent`
-- Claude Code: `/plugin marketplace add bhaweshtibrewal/talent-operations-agent` then `/plugin install talent-operations-agent@talent-operations-agent`
+- A plugin marketplace: `/plugin marketplace add bhaweshtibrewal/talent-operations-agent` then `/plugin install talent-operations-agent@talent-operations-agent`
 
 ## Optional
 
